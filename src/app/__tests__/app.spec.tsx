@@ -38,11 +38,12 @@ test('keyboard editing, reset and cabinet switches are independent', async () =>
   await user.tab();
   expect(button('Bypass')).toHaveFocus();
   const old = p.rectoGain.get();
+  const jcm = p.jcmGain.get();
   dial('Rectifier Gain').focus();
   await user.keyboard('{ArrowUp}');
   await advanceTime(300);
   expect(p.rectoGain.get()).toBeGreaterThan(old);
-  expect(p.jcmGain.get()).toBe(13);
+  expect(p.jcmGain.get()).toBe(jcm);
   await user.keyboard('{Home}');
   await advanceTime(300);
   expect(p.rectoGain.get()).toBe(old);

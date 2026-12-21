@@ -79,28 +79,43 @@ impl Controls {
 struct Branch {
     power: Power,
     decimate: [Filter; 4],
-    cabinet: [Filter; 8],
+    cabinet: Vec<Filter>,
 }
 impl Branch {
     fn prepare(&mut self, rate: f32, fast: f32, recto: bool, band: [Filter; 4]) {
         self.power.prepare(fast as f64, recto);
         self.decimate = band;
-        // Temporary minimum-phase 4x12 approximations, including the mic roll-off.
-        let (res, low, mid, bite, high, cut) = if recto {
-            (95., 145., 430., 2600., 3850., 5150.)
+        // Allocate each cabinet's sections once, outside the audio callback.
+        let section = |hz, q, shape| Filter::new(rate, hz, q, shape);
+        self.cabinet = if recto {
+            vec![
+                section(72., 0.8, High),
+                section(95., 1.4, Bell(4.)),
+                section(145., 1., Bell(2.)),
+                section(430., 0.85, Bell(-4.)),
+                section(2600., 1.3, Bell(3.)),
+                section(3850., 2., Bell(-3.)),
+                section(5150., 0.5412, Low),
+                section(5150., 1.3066, Low),
+            ]
         } else {
-            (118., 195., 580., 1950., 3350., 5700.)
+            // UK closed-back 4x12. Approximate the two cone breakup peaks
+            // and intervening dip on Celestion's G12M plot. See docs/circuits.md.
+            vec![
+                section(78., 0.74, High),
+                section(110., 1.35, Bell(4.5)),
+                section(185., 1.1, Bell(2.)),
+                section(350., 2.5, Bell(-2.)),
+                section(860., 1.45, Bell(1.9)),
+                section(1540., 2.2, Bell(-1.5)),
+                section(2270., 2., Bell(5.1)),
+                section(2740., 5., Bell(-3.)),
+                section(3380., 1.8, Bell(5.5)),
+                section(6780., 2.8, Bell(-5.)),
+                section(4910., 0.5412, Low),
+                section(4910., 1.3066, Low),
+            ]
         };
-        self.cabinet = [
-            Filter::new(rate, 72., 0.8, High),
-            Filter::new(rate, res, 1.4, Bell(4.)),
-            Filter::new(rate, low, 1., Bell(2.)),
-            Filter::new(rate, mid, 0.85, Bell(-4.)),
-            Filter::new(rate, bite, 1.3, Bell(3.)),
-            Filter::new(rate, high, 2., Bell(-3.)),
-            Filter::new(rate, cut, 0.5412, Low),
-            Filter::new(rate, cut, 1.3066, Low),
-        ];
     }
     fn reset(&mut self) {
         self.power.reset();
@@ -262,5 +277,38 @@ impl Processor for PluginProcessor {
         ctx.streams
             .output_peak
             .publish(20. * self.peaks[1].max(1e-6).log10());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::f64::consts::TAU;
+
+    #[test]
+    fn uk_cab_has_two_upper_mid_peaks_and_a_steep_top_end() {
+        for rate in [44100., 48000., 96000., 192000.] {
+            let mut branch = Branch::default();
+            branch.prepare(rate, rate * 2., false, [Filter::default(); 4]);
+            // Measure steady-state gain over an integer number of cycles.
+            let mut gain = |hz: f64| {
+                branch.reset();
+                let frames = rate as usize / 10;
+                let mut energy = 0.;
+                for i in 0..2 * frames {
+                    let x = (TAU * hz * i as f64 / rate as f64).sin() as f32;
+                    let y = cascade(&mut branch.cabinet, x) as f64;
+                    if i >= frames {
+                        energy += y * y;
+                    }
+                }
+                10. * (2. * energy / frames as f64).log10()
+            };
+            let dip = gain(2740.);
+            assert!(gain(2270.) > dip + 1.5);
+            assert!(gain(3380.) > dip + 1.5);
+            assert!(gain(860.) > gain(350.) + 2.);
+            assert!(gain(6800.) < -12.);
+        }
     }
 }

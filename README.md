@@ -9,11 +9,13 @@ Enemah runs one guitar through two high-gain heads in parallel. Each head has it
 **A** models the Red Modern signal path of a two-channel Mesa/Boogie Triple Rectifier. **B** models Channel B of a Marshall JCM900 4100 with a 5881 power section. These are first-pass [circuit models](docs/circuits.md). Both cabinets use temporary filter curves. The amp names identify the design references. No manufacturer endorsement is implied.
 
 - **Input** sets the drive into both heads. Start at 0 dB. Each **Master** drives its own phase inverter and output tubes. Use **Output** to adjust the final listening level.
-- **Blend** runs from A on the left to B on the right. Start at 50% with A Master at 3.5 and B Master at 7. Try **Invert JCM** if the two paths cancel when mixed.
+- **Blend** runs from A on the left to B on the right. Start at 50% with A Master at 3.5 and B Master at 5. Try **Invert JCM** if the two paths cancel when mixed.
 - **Amp On** switches each branch in or out. With one amp on, it plays at full mix weight. With both off, the output is silent. **Bypass** returns the dry guitar.
 - **Cab On** switches just that speaker curve. Turn both off for a shared downstream IR loader. Turn down your monitors before auditioning the raw heads.
 - For a single instrument, use mono input. A mono-to-stereo track duplicates the mix. Stereo tracks process left and right independently.
 - Drag a knob vertically, use the arrow keys to adjust it, or press Home on a focused knob to recall its default.
+
+For a sharper JCM attack, solo B with the UK cabinet on. The starting settings are Gain 8.5 out of 20, Bass 5.5, Middle 7, Treble 6.5, Presence 6.5 and Master 5. If a saved session recalls an older sound, press Home on each of those six knobs to audition the new defaults. The revised cabinet curve applies to existing sessions whenever the UK cabinet is on.
 
 ## Build from source
 

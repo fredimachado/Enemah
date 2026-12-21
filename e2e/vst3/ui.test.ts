@@ -15,5 +15,5 @@ test('automation reaches the editor and keyboard reset reaches the host', async 
   await expect(gain).toHaveValueText('18.0');
   await gain.press('Home');
   await expect(gain).toHaveFocus();
-  await expect(gain).toHaveValueText('13.0');
+  await expect(gain).toHaveValueText('8.5');
 });
