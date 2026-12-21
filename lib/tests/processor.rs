@@ -54,6 +54,43 @@ fn parallel_mix_is_the_weighted_sum_of_two_complete_independent_rigs() {
 }
 
 #[test]
+fn align_delays_each_cab_before_blending_on_both_takes() {
+    let x = riff(6400);
+    let run = |blend, enabled, a, b| {
+        let mut plugin = TestProcessor::<PluginProcessor>::new()
+            .named_layout("guitar")
+            .sample_rate(48000.)
+            .block_size(127)
+            .parameter("double", 1.)
+            .parameter("blend", blend)
+            .parameter("align", enabled)
+            .parameter("rectoDelay", a)
+            .parameter("jcmDelay", b)
+            .build();
+        let samples = plugin.process(&[&x]);
+        (
+            samples,
+            plugin.stream_buffer::<f32>("ampWaveforms").unwrap(),
+        )
+    };
+    let (dry, scope) = run(50., 0., 0., 0.);
+    assert_eq!(scope[0], 48000.);
+    assert_eq!(dry, run(50., 0., 0.123, 2.9).0);
+    assert_eq!(dry, run(50., 1., 0., 0.).0);
+    let (mix, scope2) = run(50., 1., 0.5, 3.);
+    assert_eq!(scope, scope2);
+    let a = run(0., 0., 0., 0.).0;
+    let b = run(100., 0., 0., 0.).0;
+    for ch in 0..2 {
+        for (i, &y) in mix[ch].iter().enumerate() {
+            let recto = if i < 24 { 0. } else { a[ch][i - 24] };
+            let jcm = if i < 144 { 0. } else { b[ch][i - 144] };
+            assert!((y - 0.5 * (recto + jcm)).abs() < 1e-6);
+        }
+    }
+}
+
+#[test]
 fn input_eq_follows_the_head_on_both_takes_with_or_without_double() {
     let x = riff(6000);
     for double in [0., 1.] {

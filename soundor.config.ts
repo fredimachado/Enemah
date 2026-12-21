@@ -9,6 +9,11 @@ const toggle = (label: string, value = true) => ({type: 'boolean', label, defaul
 
 const INPUT_EQ_Q_MAX = 4;
 
+const delay = (label: string): Float32Parameter => ({
+  type: 'float32', label, unit: 'ms', min: 0, max: 3, step: 0.001, default: 0,
+  format: e => e.concat(e.fixed(e.value, 3), ' ms'), parse: 'default',
+});
+
 const inputEqOptions = [
   { value: 'peaking',   label: 'Peaking' },
   { value: 'lowShelf',  label: 'Low Shelf' },
@@ -96,7 +101,10 @@ export default defineSoundorConfig({
   editor: { width: 1100, height: 860, resizable: true,
     minWidth: 880, minHeight: 688, maxWidth: 1650, maxHeight: 1290 },
   runtimes: [vst3Runtime(), webRuntime()],
-  native: { streams: { inputPeak: { type: 'float32' }, outputPeak: { type: 'float32' } } },
+  native: { streams: {
+    inputPeak: { type: 'float32' }, outputPeak: { type: 'float32' },
+    ampWaveforms: { type: 'buffer<float32>', maxLength: 4097 },
+  } },
   presets: [
     { id: 'default', name: 'Default', parameters: {} },
     { id: 'enemah', name: 'Enemah', parameters: {
@@ -172,6 +180,9 @@ export default defineSoundorConfig({
       jcmDefinition: { ...inputEq.definition, label: 'JCM Definition' },
       outLowCut: cut('Output Low Cut', 20, 1000, 20),
       outHighCut: cut('Output High Cut', 1000, 20000, 20000),
+      align: toggle('Alignment', false),
+      rectoDelay: delay('Rectifier Delay'),
+      jcmDelay: delay('JCM Delay'),
     },
   },
 });

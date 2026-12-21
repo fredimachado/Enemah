@@ -1,4 +1,5 @@
-import { Button, DropdownMenu, Menu, Knob, LevelMeter, ResizeGrip, Slider, Toggle } from '@soundor/components';
+import { Button, DropdownMenu, Menu, Knob, LevelMeter, ResizeGrip, SegmentedControl, Slider, Toggle } from '@soundor/components';
+import { useState } from 'react';
 import { ThemeProvider } from '@soundor/components/theme';
 import { Image, StyleSheet, Text, View, useNativeStream, useParameter, usePresetSelection } from '@soundor/react';
 import { history } from 'soundor:history';
@@ -6,6 +7,7 @@ import { presets, type Preset } from 'soundor:presets';
 import { streams } from 'soundor:native';
 import { closeGestures, parameters as p } from './gestures';
 import { InputEqPanel } from './input-eq-panel';
+import { AlignmentPanel } from './alignment-panel';
 import logo from '../../assets/logo.svg';
 import cabinet from '../../assets/cab.svg';
 import steel from '../../assets/recto.svg';
@@ -149,6 +151,8 @@ function Meter({ input }: { input: boolean }) {
 }
 
 function Mix() {
+  const [page, setPage] = useState<'eq' | 'align'>('eq');
+  const aligned = useParameter(p.align);
   const a = useParameter(p.rectoOn);
   const b = useParameter(p.jcmOn);
   const blend = useParameter(p.blend);
@@ -158,6 +162,11 @@ function Mix() {
   return (
     <View style={s.mix}>
       <View style={s.routing}>
+        <SegmentedControl<'eq' | 'align'> label="Mix panel" value={page} onChange={setPage} size="sm" fill
+          style={{width: 220}} options={[
+            {value: 'eq', label: 'Input EQ'},
+            {value: 'align', label: aligned ? 'Align •' : 'Align'},
+          ]} />
         <View style={s.row}>
           <Slider parameter={p.input} width={103} />
           <Slider parameter={p.output} width={103} />
@@ -177,7 +186,7 @@ function Mix() {
         <Slider parameter={p.spread} width={220} size="sm" color="lime" />
       </View>
       <View style={s.rule} />
-      <InputEqPanel />
+      {page === 'eq' ? <InputEqPanel /> : <AlignmentPanel />}
       <View style={s.rule} />
       <View style={s.cuts}>
         <Text style={s.caption}>OUTPUT</Text>
@@ -273,6 +282,6 @@ const s = StyleSheet.create({
   rule: {height: 206, width: 1, backgroundColor: '#494f54'},
   row: {flexDirection: 'row', alignItems: 'center', gap: 14},
   balance: {alignItems: 'center', gap: 5},
-  routing: {alignItems: 'center', height: 211, justifyContent: 'space-between'},
+  routing: {alignItems: 'center', height: 224, justifyContent: 'space-between'},
   cuts: {alignItems: 'center', width: 105, height: 202, justifyContent: 'space-between'},
 });

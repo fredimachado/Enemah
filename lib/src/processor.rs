@@ -1,3 +1,4 @@
+use crate::alignment::{Alignment, Capture};
 use crate::double::SecondTake;
 use crate::eq::{EqControls, OutputCuts};
 use crate::filters::{Filter, Shape::*, approach, cascade};
@@ -8,6 +9,7 @@ use soundor::prelude::*;
 
 #[derive(Default, Copy, Clone)]
 struct Controls {
+    delay: [f64; 2],
     eq: [EqControls; 2],
     heads: [Panel; 2],
     inactive: Panel,
@@ -82,6 +84,11 @@ impl Controls {
             (false, false) => (0., 0.),
         };
         Self {
+            delay: if p.align {
+                [p.recto_delay.into(), p.jcm_delay.into()]
+            } else {
+                [0.; 2]
+            },
             eq: EqControls::read(p),
             heads: [a, b],
             inactive,
@@ -103,6 +110,8 @@ impl Controls {
         }
     }
     fn smooth(&mut self, target: &Self, k: f64) {
+        // Alignment crossfades the old and new taps itself.
+        self.delay = target.delay;
         let slide = |v: &mut f64, to: f64| {
             let d = to - *v;
             *v = if d.abs() < 1e-7 { to } else { *v + k * d };
@@ -236,6 +245,7 @@ impl Branch {
 
 #[derive(Default)]
 struct Rig {
+    alignment: Alignment,
     inputs: [InputEq; 2],
     heads: [Branch; 2],
     recto: Recto,
@@ -249,6 +259,7 @@ struct Rig {
 }
 impl Rig {
     fn prepare(&mut self, rate: f32, c: &Controls) {
+        self.alignment.prepare(rate as f64);
         self.factor = if rate < 64000. { 4 } else { 2 };
         let fs = rate * self.factor as f32;
         for eq in &mut self.inputs {
@@ -271,6 +282,7 @@ impl Rig {
         self.reset();
     }
     fn reset(&mut self) {
+        self.alignment.reset();
         for eq in &mut self.inputs {
             eq.rest();
         }
@@ -340,15 +352,17 @@ impl Rig {
             }
         }
         self.prev = input;
-        let mut mix = 0.;
+        let mut post_cab = [0.; 2];
         for (i, y) in out.into_iter().enumerate() {
             // Keep both filters warm through bypass and automation.
             let h = &mut self.heads[i];
             let stock = cascade(&mut h.cabinet, y);
             let matched = cascade(&mut h.matched, y) * h.matched_gain;
             let speaker = stock + c.enemah[i] as f32 * (matched - stock);
-            mix += c.fade[i] * c.mix[i] * (y as f64 + c.cabs[i] * (speaker - y) as f64);
+            post_cab[i] = y as f64 + c.cabs[i] * (speaker - y) as f64;
         }
+        let aligned = self.alignment.tick(post_cab, c.delay);
+        let mix = c.fade[0] * c.mix[0] * aligned[0] + c.fade[1] * c.mix[1] * aligned[1];
         let wet = mix * 0.32;
         if !wet.is_finite() {
             self.reset();
@@ -360,6 +374,7 @@ impl Rig {
 
 #[derive(Default)]
 pub struct PluginProcessor {
+    capture: Capture,
     cuts: OutputCuts,
     rigs: [Rig; 2],
     // Centish generates the second DI before either nonlinear stage.
@@ -422,6 +437,7 @@ impl PluginProcessor {
 
 impl Processor for PluginProcessor {
     fn prepare(&mut self, ctx: &PrepareContext) {
+        self.capture.prepare(ctx.sample_rate);
         self.cuts.prepare(ctx.sample_rate);
         self.stereo = ctx.layout.main_input_channels() == 2;
         self.controls = Controls::read(ctx.params);
@@ -437,6 +453,7 @@ impl Processor for PluginProcessor {
         self.reset();
     }
     fn reset(&mut self) {
+        self.capture.reset();
         self.cuts.reset();
         self.first = true;
         self.extra.reset(self.spread);
@@ -507,6 +524,9 @@ impl Processor for PluginProcessor {
                 dry_l
             };
             let [a, b] = self.frame(dry_l, dry_r, r.is_some());
+            if let Some(packet) = self.capture.push(self.rigs[0].alignment.raw) {
+                ctx.streams.amp_waveforms.publish(packet);
+            }
             self.peaks[0] =
                 self.peaks[0].max(dry_l.abs().max(dry_r.abs()) * self.controls.input as f32);
             self.peaks[1] = self.peaks[1].max(a.abs().max(b.abs()));

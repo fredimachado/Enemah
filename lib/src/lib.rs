@@ -1,3 +1,4 @@
+mod alignment;
 mod controller;
 mod double;
 mod eq;

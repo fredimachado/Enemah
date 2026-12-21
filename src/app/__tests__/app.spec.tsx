@@ -1,4 +1,4 @@
-import { advanceTime, render, screen, userEvent } from '@soundor/testing-library/react';
+import { advanceTime, publishStream, render, screen, userEvent } from '@soundor/testing-library/react';
 import { parameters as p } from 'soundor:parameters';
 import { history } from 'soundor:history';
 import { expect, test } from 'vitest';
@@ -12,14 +12,43 @@ test('every host parameter has a named control', async () => {
   await render(<App />);
   const user = userEvent.setup();
   const jcmPanel = new Set<string>(Object.values(ampInputs.jcm).map(param => param.id));
+  const alignment = new Set<string>(['align', 'rectoDelay', 'jcmDelay']);
   for (const jcm of [false, true]) {
     if (jcm) await user.click(screen.getByRole('radio', { name: 'B / JCM' }));
     for (const param of Object.values(p)) {
       if (jcmPanel.has(param.id) !== jcm) continue;
+      if (alignment.has(param.id)) continue;
       const role = ({boolean: 'togglebutton', choice: 'radiogroup', float32: 'adjustable'} as const)[param.info.type];
       expect(screen.getByRole(role, { name: param.info.label, exact: true })).toBeDefined();
     }
   }
+  await user.click(screen.getByRole('radio', {name: 'Align'}));
+  expect(button('Alignment')).toBeDefined();
+  expect(dial('Rectifier Delay')).toBeDefined();
+  expect(dial('JCM Delay')).toBeDefined();
+});
+
+test('Auto Align measures the raw pair, ignores silence and preserves bypassed values', async () => {
+  await render(<App />);
+  const user = userEvent.setup();
+  await user.click(screen.getByRole('radio', {name: 'Align'}));
+  const auto = screen.getByRole('button', {name: 'Auto Align'});
+  await user.click(auto);
+  expect(p.align.get()).toBe(false);
+  const data = new Float32Array(4097);
+  data[0] = 48000;
+  data[1 + 2*600] = 1;
+  data[2 + 2*576] = 0.7;
+  publishStream('ampWaveforms', data);
+  await advanceTime(100);
+  await user.click(auto);
+  expect(p.align.get()).toBe(true);
+  expect(p.rectoDelay.get()).toBe(0);
+  expect(p.jcmDelay.get()).toBeCloseTo(0.5, 3);
+  await user.click(button('Alignment'));
+  expect(p.jcmDelay.get()).toBeCloseTo(0.5, 3);
+  await user.click(screen.getByRole('button', {name: 'Reset delays'}));
+  expect(p.jcmDelay.get()).toBe(0);
 });
 
 test('both input EQs are editable without Double and copy in either direction', async () => {
