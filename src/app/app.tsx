@@ -1,11 +1,10 @@
-import { Button, DropdownMenu, Menu, Knob, LevelMeter, ResizeGrip, SegmentedControl, Toggle } from '@soundor/components';
+import { Knob, LevelMeter, ResizeGrip, SegmentedControl, Toggle } from '@soundor/components';
 import { useState } from 'react';
 import { ThemeProvider } from '@soundor/components/theme';
-import { Image, StyleSheet, Text, View, useNativeStream, useParameter, usePresetSelection } from '@soundor/react';
-import { history } from 'soundor:history';
-import { presets, type Preset } from 'soundor:presets';
+import { Image, StyleSheet, Text, View, useNativeStream, useParameter } from '@soundor/react';
+import { PresetControls } from './preset-controls';
 import { streams } from 'soundor:native';
-import { closeGestures, parameters as p } from './gestures';
+import { parameters as p } from './gestures';
 import { InputEqPanel } from './input-eq-panel';
 import { AlignmentPanel } from './alignment-panel';
 import logo from '../../assets/logo.svg';
@@ -15,7 +14,9 @@ import gold from '../../assets/jcm.svg';
 
 const dark = {
   color: {
-    text: '#f2f0e6', textSecondary: '#d4d6d5', surface: '#262b30', surfaceInset: '#171a1f',
+    text: '#f2f0e6', textSecondary: '#d4d6d5', textMuted: '#bcc3c7', textDisabled: '#929ba0',
+    surface: '#262b30', surfaceInset: '#171a1f', surfaceElevated: '#24292e', divider: '#494f54',
+    danger: '#ff927c', borderStrong: '#889496',
     border: '#51575b', track: '#495156', trackFill: '#eeeeea', controlRim: '#666e70',
     accent: '#f6f3e7', coralSoft: '#ff8068', limeSoft: '#ffd076', limeForeground: '#231709',
     coral: '#ff7356', coralStrong: '#ff7356', lime: '#ffca64', limeStrong: '#ffca64',
@@ -157,7 +158,7 @@ function Meter({ input }: { input: boolean }) {
   return (
     <View style={s.meter}>
       <Text style={s.caption}>{input ? 'IN' : 'OUT'}</Text>
-      <LevelMeter label={input ? 'Input peak' : 'Output peak'} value={level} length={204}
+      <LevelMeter label={input ? 'Input peak' : 'Output peak'} value={level} length={170}
         orientation="horizontal" size="lg" max={0} fallRate={0} styles={{ label: {color: '#bdc2c7', fontSize: 11} }} ticks={[-60,-36,-24,-12,0]} />
     </View>
   );
@@ -232,50 +233,13 @@ function Mix() {
   );
 }
 
-function loadPreset(item: Preset) {
-  const label = `Load ${item.name}`;
-  // Double and Spread normally stay with the session. A captured rig
-  // can explicitly include them in the editor's recall.
-  const { double, spread } = item.metadata;
-  if (typeof double === 'boolean' && typeof spread === 'number') {
-    history.transaction(label, () => {
-      presets.load(item.ref, { history: true });
-      p.spread.set(spread, { history: true });
-      p.double.set(double, { history: true });
-    });
-  } else {
-    presets.load(item.ref, { history: { label } });
-  }
-}
-
-function PresetMenu() {
-  const { name, modified, selected } = usePresetSelection(presets);
-  return (
-    <DropdownMenu>
-      <DropdownMenu.Trigger>
-        <Button accessibilityLabel="Amp preset" styles={{ root: { width: 184 } }}>
-          <Text style={s.caption}>{name ?? 'Default'}{modified ? ' *' : ''}   ▾</Text>
-        </Button>
-      </DropdownMenu.Trigger>
-      <DropdownMenu.Content accessibilityLabel="Factory presets" styles={{ root: { minWidth: 184 } }}>
-        {presets.list().filter(item => item.ref.source === 'factory').map(item => (
-          <Menu.Item key={item.ref.id} checked={selected?.source === 'factory' && selected.id === item.ref.id}
-            onPress={() => closeGestures(() => loadPreset(item))}>
-            {item.name}
-          </Menu.Item>
-        ))}
-      </DropdownMenu.Content>
-    </DropdownMenu>
-  );
-}
-
 export function App() {
   return (
     <ThemeProvider theme={dark}>
       <View style={s.root}>
         <View style={s.header}>
           <Image source={logo} style={{width: 177, height: 35}} />
-          <PresetMenu />
+          <PresetControls />
           <Meter input /><Meter input={false} />
           <Toggle parameter={p.bypass} color="coral" style={s.switch} />
         </View>

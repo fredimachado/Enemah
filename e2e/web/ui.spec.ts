@@ -1,6 +1,37 @@
 import { expect, test } from '@playwright/test';
 import { openPlugin, outputKnob, savedParameters } from './plugin';
 
+test('user presets survive reload, rename and delete without touching the factory list', async ({page}) => {
+  await openPlugin(page);
+  const button = (name: string) => page.getByRole('button', {name, exact: true});
+  const menu = () => page.getByRole('button', {name: /^Amp preset,/}).click();
+  const item = (name: string) => page.getByRole('menuitem', {name, exact: true});
+  const field = page.getByRole('textbox', {name: 'Name', exact: true});
+  await menu();
+  await item('Enemah Live').click();
+  await button('Save preset').click();
+  await field.fill('My Live');
+  await page.keyboard.press('Enter');
+  await expect(button('Amp preset, My Live')).toBeVisible();
+  await button('Next preset').click();
+  await expect(button('Amp preset, Default')).toBeVisible();
+  await page.reload();
+  await menu();
+  await item('My Live').click();
+  await expect.poll(() => savedParameters(page)).toMatchObject({double: true, align: true, jcmInEqGain: 5});
+  await button('Manage presets').click();
+  await item('Rename preset').click();
+  await field.fill('Rehearsal');
+  await button('Rename').click();
+  await expect(button('Amp preset, Rehearsal')).toBeVisible();
+  await button('Manage presets').click();
+  await item('Delete preset').click();
+  await button('Delete').click();
+  await menu();
+  await expect(item('Rehearsal')).toHaveCount(0);
+  await expect(item('Enemah Live')).toBeVisible();
+});
+
 test('the static amp curves work with playback stopped', async ({page}) => {
   await openPlugin(page);
   await page.getByRole('radio', {name: 'Align', exact: true}).first().click();

@@ -114,8 +114,10 @@ test('all four mix knobs reset to their defaults with Home', async () => {
 test('keyboard editing, reset and cabinet switches are independent', async () => {
   await render(<App />);
   const user = userEvent.setup();
-  await user.tab();
-  expect(screen.getByRole('button', { name: 'Amp preset' })).toHaveFocus();
+  for (const name of ['Previous preset', 'Amp preset, Default', 'Next preset', 'Save preset', 'Manage presets']) {
+    await user.tab();
+    expect(screen.getByRole('button', {name, exact: true})).toHaveFocus();
+  }
   // Each meter exposes its clip reset button before the bypass switch.
   await user.tab();
   await user.tab();
@@ -169,7 +171,7 @@ test('Enemah Live recalls the captured rig and its stereo settings in one edit',
   p.input.set(-2);
   p.invert.set(true);
   p.blend.set(35);
-  await user.click(screen.getByRole('button', { name: 'Amp preset' }));
+  await user.click(screen.getByRole('button', { name: /^Amp preset,/ }));
   await user.click(screen.getByRole('menuitem', { name: 'Enemah Live', exact: true }));
   expect(p.rectoGain.get()).toBe(9);
   expect(p.rectoMaster.get()).toBe(3.5);
@@ -201,7 +203,7 @@ test('switching between Enemah voicings preserves interface levels and doubling'
   await render(<App />);
   const user = userEvent.setup();
   const load = async (name: string) => {
-    await user.click(screen.getByRole('button', { name: 'Amp preset' }));
+    await user.click(screen.getByRole('button', { name: /^Amp preset,/ }));
     await user.click(screen.getByRole('menuitem', { name, exact: true }));
   };
   p.input.set(-2);

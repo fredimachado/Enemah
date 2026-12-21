@@ -24,6 +24,16 @@ The two heads run together with one active channel each. The [circuit notes](doc
 - **Spread** controls the average timing difference from 3 to 20 ms. Start at 6 ms or try 13 ms for a wider image. Double starts off. Default, Enemah and Enemah Smooth preserve Double and Spread. On a stereo input, Double uses the average of the two inputs. Turning it off restores independent left and right processing. With only one output, Double folds down both takes.
 - Drag a knob vertically, use the arrow keys to adjust it, or press Home on a focused knob to recall its default.
 
+### Your presets
+
+Click **Save** in the header, enter a name and press Enter. The preset appears under **User** in the preset menu. Use the arrows to step through factory and user presets. An asterisk marks unsaved changes. Saving with a factory name makes a personal copy. If a user preset already has that name, the dialog offers **Replace**.
+
+User presets recall both heads and cabinets, Blend, Invert JCM, both input EQs, all output cuts, Alignment, Double and Spread. Input level, Output level and Bypass stay with the session.
+
+Select a user preset and open **…** to rename or delete it. **Rename & save** includes pending edits. Deleting a preset leaves the current sound on the panel. File changes cannot be undone.
+
+Enemah Live and the VST3 share a local preset folder. Use **… → Show preset folder** to back up or share the files and **Refresh presets** to pick up changes from another instance. The web version stores presets in the current browser.
+
 ### EQ
 
 Select **A / Recto** or **B / JCM** at the bottom and turn on **Input EQ** for that head. The selector changes which curve you edit. Both EQs can run at once, even on a single mono guitar with Double off. With Double on, each take uses the same two settings with independent filter histories. **A → B** and **B → A** copy all input EQ settings, including the on/off switch.

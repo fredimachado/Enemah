@@ -56,7 +56,7 @@ test('automation reaches the editor and keyboard reset reaches the host', async 
 test('Enemah loads both matched cabs and restores the factory rig', async () => {
   const plugin = await launchPlugin();
   const choose = async (name: string) => {
-    await plugin.getByRole('button', { name: 'Amp preset', exact: true }).click();
+    await plugin.getByRole('button', { name: 'Amp preset', exact: false }).click();
     await plugin.getByRole('menuitem', { name, exact: true }).click();
   };
   await choose('Enemah');
