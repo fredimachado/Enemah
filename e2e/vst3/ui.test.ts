@@ -13,6 +13,28 @@ test('selecting the JCM input EQ leaves the Rectifier and Double alone', async (
   }
 });
 
+test('output cuts keep independent values when switching between amps and mix', async () => {
+  const plugin = await launchPlugin();
+  const select = (name: string) => plugin.getByRole('radio', {name, exact: true}).click();
+  const dial = (name: string) => plugin.getByRole('adjustable', {name, exact: true});
+  await select('A');
+  await plugin.parameter('Rectifier Output Low Cut').set({plain: 120});
+  await expect(dial('Rectifier Output Low Cut')).toHaveValueText('120.0 Hz');
+  await select('B');
+  await expect(dial('JCM Output Low Cut')).toHaveValueText('Off');
+  await plugin.parameter('JCM Output High Cut').set({plain: 6000});
+  await select('Mix');
+  await expect(dial('Output Low Cut')).toHaveValueText('Off');
+  await expect(dial('Output High Cut')).toHaveValueText('Off');
+  await select('Align');
+  await select('B');
+  await expect(dial('JCM Output High Cut')).toHaveValueText('6000.0 Hz');
+  await dial('JCM Output High Cut').press('Home');
+  await expect(plugin.parameter('JCM Output High Cut')).toHaveNormalizedValue(1);
+  await select('A');
+  await expect(dial('Rectifier Output Low Cut')).toHaveValueText('120.0 Hz');
+});
+
 test('moving Blend all the way to B selects the Marshall', async () => {
   const plugin = await launchPlugin();
   await plugin.getByRole('adjustable', { name: 'Blend' }).drag({deltaX: 400});

@@ -183,6 +183,10 @@ export default defineSoundorConfig({
       align: toggle('Alignment', false),
       rectoDelay: delay('Rectifier Delay'),
       jcmDelay: delay('JCM Delay'),
+      rectoOutLowCut: cut('Rectifier Output Low Cut', 20, 1000, 20),
+      rectoOutHighCut: cut('Rectifier Output High Cut', 1000, 20000, 20000),
+      jcmOutLowCut: cut('JCM Output Low Cut', 20, 1000, 20),
+      jcmOutHighCut: cut('JCM Output High Cut', 1000, 20000, 20000),
     },
   },
 });

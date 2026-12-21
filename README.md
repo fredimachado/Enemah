@@ -30,11 +30,13 @@ Select **A / Recto** or **B / JCM** at the bottom and turn on **Input EQ** for t
 
 Choose Peaking, Low Shelf or High Shelf. Drag the graph marker to set frequency and gain, and scroll over it to adjust Q. The faint curve shows the other head. Low Cut, High Cut and Definition also act before distortion. Positive Definition tilts the guitar toward the highs around a 1 kHz pivot.
 
-The **Output** section on the far right filters the combined sound on both channels. Low Cut removes lows below the selected frequency (20 Hz to 1 kHz), and High Cut rolls off highs (1 to 20 kHz). Both use 6 dB/octave slopes. Press Home on either knob to turn that cut off. All factory presets start with the input EQs and output cuts off.
+In **Output** on the far right, choose **A** for the Rectifier, **B** for the JCM or **Mix** for the combined sound. This selector is independent of Input EQ. All three pairs of cuts can run at once. The amp cuts follow each cabinet and work with Cab off too. Mix filters the final blend on both channels.
+
+Low Cut rolls off lows below the selected frequency (20 Hz to 1 kHz), and High Cut rolls off highs (1 to 20 kHz). Both use 6 dB/octave slopes. Press Home on a knob to turn that cut off. All factory presets start with the input EQs and output cuts off.
 
 ### Alignment
 
-Open **Align** in the lower left and play a chord. The graph shows six milliseconds of the Rectifier (coral) and JCM (gold) from the original take, before Blend. It includes the selected polarity and previews the enabled delays. **Freeze** holds the capture while you adjust the timing. Audio keeps playing.
+Open **Align** in the lower left and play a chord. The graph shows six milliseconds of the Rectifier (coral) and JCM (gold) from the original take, after the individual output cuts and before Blend. It includes the selected polarity and previews the enabled delays. **Freeze** holds the capture while you adjust the timing. Audio keeps playing.
 
 **Auto Align** compares the most recent captures and delays the leading amp once. It respects Invert JCM and turns on Alignment when it finds a match. You can also set either delay manually from 0 to 3 ms in steps of 0.001 ms. Toggle **Alignment** to compare with the original sound while keeping the delay settings. Both Double takes use the same offsets. The most correlated blend can sound brighter or louder. Check the result by ear.
 

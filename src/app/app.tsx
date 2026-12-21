@@ -150,6 +150,30 @@ function Meter({ input }: { input: boolean }) {
   );
 }
 
+const outputBanks = {
+  recto: [p.rectoOutLowCut, p.rectoOutHighCut],
+  jcm: [p.jcmOutLowCut, p.jcmOutHighCut],
+  mix: [p.outLowCut, p.outHighCut],
+} as const;
+
+function OutputPanel() {
+  const [bank, setBank] = useState<keyof typeof outputBanks>('mix');
+  const [low, high] = outputBanks[bank];
+  return (
+    <View style={s.cuts}>
+      <Text style={s.caption}>OUTPUT</Text>
+      <SegmentedControl<keyof typeof outputBanks> label="Output filters" value={bank} onChange={setBank}
+        size="sm" fill styles={{segment: {minWidth: 0, paddingHorizontal: 2}}} options={[
+          {value: 'recto', label: 'A', hint: 'Rectifier output'},
+          {value: 'jcm', label: 'B', hint: 'JCM output'},
+          {value: 'mix', label: 'Mix', hint: 'Combined output'},
+        ]} />
+      <Knob key={low.id} parameter={low} label="Low Cut" accessibilityLabel={low.info.label} size="sm" resetOnHome />
+      <Knob key={high.id} parameter={high} label="High Cut" accessibilityLabel={high.info.label} size="sm" resetOnHome />
+    </View>
+  );
+}
+
 function Mix() {
   const [page, setPage] = useState<'eq' | 'align'>('eq');
   const aligned = useParameter(p.align);
@@ -188,11 +212,7 @@ function Mix() {
       <View style={s.rule} />
       {page === 'eq' ? <InputEqPanel /> : <AlignmentPanel />}
       <View style={s.rule} />
-      <View style={s.cuts}>
-        <Text style={s.caption}>OUTPUT</Text>
-        <Knob parameter={p.outLowCut} label="Low Cut" accessibilityLabel={p.outLowCut.info.label} size="sm" resetOnHome />
-        <Knob parameter={p.outHighCut} label="High Cut" accessibilityLabel={p.outHighCut.info.label} size="sm" resetOnHome />
-      </View>
+      <OutputPanel />
     </View>
   );
 }
@@ -283,5 +303,5 @@ const s = StyleSheet.create({
   row: {flexDirection: 'row', alignItems: 'center', gap: 14},
   balance: {alignItems: 'center', gap: 5},
   routing: {alignItems: 'center', height: 224, justifyContent: 'space-between'},
-  cuts: {alignItems: 'center', width: 105, height: 202, justifyContent: 'space-between'},
+  cuts: {alignItems: 'center', width: 110, height: 224, justifyContent: 'space-between'},
 });

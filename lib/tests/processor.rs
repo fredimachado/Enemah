@@ -126,6 +126,42 @@ fn input_eq_follows_the_head_on_both_takes_with_or_without_double() {
 }
 
 #[test]
+fn head_cuts_are_independent_before_alignment_and_blend() {
+    let x = riff(6144);
+    for double in [0., 1.] {
+        let run = |blend, cuts: &[(&str, f64)]| {
+            let mut builder = TestProcessor::<PluginProcessor>::new()
+                .named_layout("guitar")
+                .sample_rate(48000.)
+                .parameter("double", double)
+                .parameter("blend", blend);
+            for &(id, hz) in cuts {
+                builder = builder.parameter(id, hz);
+            }
+            let mut plugin = builder.build();
+            let y = plugin.process(&[&x]);
+            (y, plugin.stream_buffer::<f32>("ampWaveforms").unwrap())
+        };
+        for (blend, low, high) in [
+            (0., "rectoOutLowCut", "rectoOutHighCut"),
+            (100., "jcmOutLowCut", "jcmOutHighCut"),
+        ] {
+            for (param, hz, shared) in [(low, 380., "outLowCut"), (high, 1750., "outHighCut")] {
+                let (cut, measured) = run(blend, &[(param, hz)]);
+                let (mix, raw) = run(blend, &[(shared, hz)]);
+                assert_ne!(measured, raw);
+                assert_eq!(cut, mix);
+                assert_ne!(cut, run(blend, &[]).0);
+                assert_eq!(
+                    run(100. - blend, &[]).0,
+                    run(100. - blend, &[(param, hz)]).0
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn output_cuts_filter_the_blend_and_leave_dry_bypass_alone() {
     let x = riff(6400);
     let cuts = [("outLowCut", 400.), ("outHighCut", 2200.)];

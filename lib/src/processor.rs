@@ -9,6 +9,8 @@ use soundor::prelude::*;
 
 #[derive(Default, Copy, Clone)]
 struct Controls {
+    amp_cuts: [[f64; 2]; 2],
+    mix_cuts: [f64; 2],
     delay: [f64; 2],
     eq: [EqControls; 2],
     heads: [Panel; 2],
@@ -84,6 +86,11 @@ impl Controls {
             (false, false) => (0., 0.),
         };
         Self {
+            amp_cuts: [
+                [p.recto_out_low_cut.into(), p.recto_out_high_cut.into()],
+                [p.jcm_out_low_cut.into(), p.jcm_out_high_cut.into()],
+            ],
+            mix_cuts: [p.out_low_cut.into(), p.out_high_cut.into()],
             delay: if p.align {
                 [p.recto_delay.into(), p.jcm_delay.into()]
             } else {
@@ -112,6 +119,8 @@ impl Controls {
     fn smooth(&mut self, target: &Self, k: f64) {
         // Alignment crossfades the old and new taps itself.
         self.delay = target.delay;
+        self.amp_cuts = target.amp_cuts;
+        self.mix_cuts = target.mix_cuts;
         let slide = |v: &mut f64, to: f64| {
             let d = to - *v;
             *v = if d.abs() < 1e-7 { to } else { *v + k * d };
@@ -160,6 +169,7 @@ impl Controls {
 
 #[derive(Default)]
 struct Branch {
+    cuts: OutputCuts,
     power: Power,
     decimate: [Filter; 4],
     cabinet: Vec<Filter>,
@@ -168,6 +178,7 @@ struct Branch {
 }
 impl Branch {
     fn prepare(&mut self, rate: f32, fast: f32, recto: bool, band: [Filter; 4]) {
+        self.cuts.prepare(rate as f64);
         self.power.prepare(fast as f64, recto);
         self.decimate = band;
         // Allocate each cabinet's sections once, outside the audio callback.
@@ -231,6 +242,7 @@ impl Branch {
         };
     }
     fn reset(&mut self) {
+        self.cuts.reset();
         self.power.reset();
         for f in self
             .decimate
@@ -359,7 +371,8 @@ impl Rig {
             let stock = cascade(&mut h.cabinet, y);
             let matched = cascade(&mut h.matched, y) * h.matched_gain;
             let speaker = stock + c.enemah[i] as f32 * (matched - stock);
-            post_cab[i] = y as f64 + c.cabs[i] * (speaker - y) as f64;
+            let signal = y as f64 + c.cabs[i] * (speaker - y) as f64;
+            post_cab[i] = h.cuts.tick(c.amp_cuts[i], signal);
         }
         let aligned = self.alignment.tick(post_cab, c.delay);
         let mix = c.fade[0] * c.mix[0] * aligned[0] + c.fade[1] * c.mix[1] * aligned[1];
@@ -375,7 +388,7 @@ impl Rig {
 #[derive(Default)]
 pub struct PluginProcessor {
     capture: Capture,
-    cuts: OutputCuts,
+    cuts: [OutputCuts; 2],
     rigs: [Rig; 2],
     // Centish generates the second DI before either nonlinear stage.
     extra: SecondTake,
@@ -429,8 +442,8 @@ impl PluginProcessor {
             ((wet * c.output).clamp(-1., 1.) * (1. - c.dry) + dry as f64 * c.dry) as f32
         };
         [
-            output(self.cuts.tick(0, a), left),
-            output(self.cuts.tick(1, b), right),
+            output(self.cuts[0].tick(c.mix_cuts, a), left),
+            output(self.cuts[1].tick(c.mix_cuts, b), right),
         ]
     }
 }
@@ -438,7 +451,9 @@ impl PluginProcessor {
 impl Processor for PluginProcessor {
     fn prepare(&mut self, ctx: &PrepareContext) {
         self.capture.prepare(ctx.sample_rate);
-        self.cuts.prepare(ctx.sample_rate);
+        for cuts in &mut self.cuts {
+            cuts.prepare(ctx.sample_rate);
+        }
         self.stereo = ctx.layout.main_input_channels() == 2;
         self.controls = Controls::read(ctx.params);
         self.smooth = approach(ctx.sample_rate as f32, 0.005) as f64;
@@ -454,7 +469,9 @@ impl Processor for PluginProcessor {
     }
     fn reset(&mut self) {
         self.capture.reset();
-        self.cuts.reset();
+        for cuts in &mut self.cuts {
+            cuts.reset();
+        }
         self.first = true;
         self.extra.reset(self.spread);
         self.second.reset();
@@ -470,10 +487,6 @@ impl Processor for PluginProcessor {
         };
         let mut r = channels.next();
         let target = Controls::read(ctx.params);
-        let cuts = [
-            ctx.params.out_low_cut.into(),
-            ctx.params.out_high_cut.into(),
-        ];
         let double = f32::from(ctx.params.double);
         let spread = ctx.params.spread / 1000.;
         let clean = |x: f32| {
@@ -484,7 +497,6 @@ impl Processor for PluginProcessor {
             }
         };
         for (i, left) in l.iter_mut().enumerate() {
-            self.cuts.update(cuts, self.routing_smooth, self.first);
             if self.first {
                 self.controls = target;
                 self.double = double;
