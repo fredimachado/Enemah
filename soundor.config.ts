@@ -33,7 +33,7 @@ export default defineSoundorConfig({
     { id: 'default', name: 'Default', parameters: {} },
     { id: 'enemah', name: 'Enemah', parameters: {
       rectoGain: 9, jcmChannelA: true, jcmGainA: 10, jcmVolumeA: 4, blend: 40,
-      rectoEnemah: true, jcmEnemah: true,
+      rectoEnemah: true, jcmEnemah: true, pickDynamics: 100,
     } },
   ],
   schema: {
@@ -73,6 +73,7 @@ export default defineSoundorConfig({
       jcmGainA: knob('JCM Gain A', 5),
       rectoEnemah: toggle('Rectifier Enemah cab', false),
       jcmEnemah: toggle('JCM Enemah cab', false),
+      pickDynamics: knob('Pick Dynamics', 0, 0, 100, '%'),
     },
   },
 });

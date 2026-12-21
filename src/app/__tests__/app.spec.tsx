@@ -106,9 +106,11 @@ test('Enemah recalls the mono match without changing interface levels', async ()
   expect(p.jcmGainA.get()).toBe(10);
   expect(p.jcmVolumeA.get()).toBe(4);
   expect(p.blend.get()).toBe(40);
+  expect(p.pickDynamics.get()).toBe(100);
   expect(p.input.get()).toBe(-2);
   expect(p.output.get()).toBe(-8);
   await load('Default');
+  expect(p.pickDynamics.get()).toBe(0);
   expect(p.rectoEnemah.get() || p.jcmEnemah.get()).toBe(false);
   expect(p.jcmChannelA.get()).toBe(false);
   expect(p.output.get()).toBe(-8);

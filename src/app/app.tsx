@@ -155,19 +155,20 @@ function Mix() {
     : `A  ${Number((100 - portion).toFixed(1))}%     /     B  ${portion}%`;
   return (
     <View style={s.mix}>
-      <Slider parameter={p.input} width={156} />
+      <Slider parameter={p.input} width={132} />
+      <Slider parameter={p.pickDynamics} width={152} />
       <View style={s.rule} />
       <View style={s.balance}>
         <Text style={s.caption}>{status}</Text>
         <View style={s.row}>
           <Text style={[s.channel, {color: '#ff8469'}]}>A</Text>
-          <Slider parameter={p.blend} width={300} disabled={!a || !b} />
+          <Slider parameter={p.blend} width={234} disabled={!a || !b} />
           <Text style={[s.channel, {color: '#ffd173'}]}>B</Text>
         </View>
       </View>
       <Toggle parameter={p.invert} style={{alignSelf: 'center'}} label="Invert JCM" />
       <View style={s.rule} />
-      <Slider parameter={p.output} width={156} />
+      <Slider parameter={p.output} width={132} />
     </View>
   );
 }

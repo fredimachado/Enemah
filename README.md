@@ -16,6 +16,7 @@ The two heads run together with one active channel each. The [circuit notes](doc
 - **Blend** runs from A on the left to B on the right. Start at 50% with Red Master at 3.5 and JCM Volume B at 5. Try **Invert JCM** if the two paths cancel when mixed.
 - **Amp On** switches each branch in or out. With one amp on, it plays at full mix weight. With both off, the output is silent. **Bypass** returns the dry guitar.
 - Select **Enemah** in the header to load the [mono tone match](docs/cabinets.md). It blends 60% Red Modern and 40% JCM Channel A. Input and Output stay at your current levels. The comparison used 0 dB for each.
+- **Pick Dynamics** follows the guitar's changing brightness and brings out short peaks after the amp blend. The Enemah preset uses 100%. Set it to 0% for the earlier cabinet-only match. Existing sessions without this control start at 0%.
 - Click **OS 4×12** or **UK 4×12** to toggle just that cabinet between its stock curve and **Enemah**. Choose **Default** in the header to restore the original amp and cabinet settings.
 - **Cab On** switches just that speaker curve. Turn both off for a shared downstream IR loader. Turn down your monitors before auditioning the raw heads.
 - For a single instrument, use mono input. A mono-to-stereo track duplicates the mix. Stereo tracks process left and right independently.

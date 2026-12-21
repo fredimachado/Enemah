@@ -1,4 +1,5 @@
 mod controller;
+mod dynamics;
 mod filters;
 mod network;
 mod power;
