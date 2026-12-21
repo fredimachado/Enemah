@@ -24,3 +24,65 @@ impl Controller for PluginController {
     type Local = LocalStore;
     type Shared = SharedStore;
 }
+
+impl NativeMethods for PluginController {
+    fn amp_responses(ctx: &mut TaskContext<'_, Self>) -> Vec<f32> {
+        // Read the control-thread values once, including edits while playback is stopped.
+        macro_rules! snapshot {
+            ($($field:ident),* $(,)?) => {
+                Parameters { $($field: ctx.params.$field.get(),)* ..Parameters::default() }
+            };
+        }
+        let params = snapshot!(
+            input,
+            recto_gain,
+            recto_bass,
+            recto_mid,
+            recto_treble,
+            recto_presence,
+            recto_master,
+            recto_orange,
+            orange_clean,
+            orange_gain,
+            orange_bass,
+            orange_mid,
+            orange_treble,
+            orange_presence,
+            orange_master,
+            recto_cab,
+            recto_enemah,
+            jcm_channel_a,
+            jcm_gain_a,
+            jcm_volume_a,
+            jcm_gain,
+            jcm_bass,
+            jcm_mid,
+            jcm_treble,
+            jcm_presence,
+            jcm_master,
+            jcm_cab,
+            jcm_enemah,
+            recto_in_eq,
+            recto_in_eq_type,
+            recto_in_eq_freq,
+            recto_in_eq_q,
+            recto_in_eq_gain,
+            recto_in_low_cut,
+            recto_in_high_cut,
+            recto_definition,
+            jcm_in_eq,
+            jcm_in_eq_type,
+            jcm_in_eq_freq,
+            jcm_in_eq_q,
+            jcm_in_eq_gain,
+            jcm_in_low_cut,
+            jcm_in_high_cut,
+            jcm_definition,
+            recto_out_low_cut,
+            recto_out_high_cut,
+            jcm_out_low_cut,
+            jcm_out_high_cut,
+        );
+        crate::processor::amp_responses(&params)
+    }
+}

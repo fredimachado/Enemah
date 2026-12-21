@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { capture, estimateDelay, traces } from '../alignment';
+import { responses, estimateDelay, traces } from '../alignment';
 
 test('fractional timing follows the leading amp, level difference and polarity', () => {
   for (const rate of [32000, 44100, 48000]) {
@@ -11,18 +11,20 @@ test('fractional timing follows the leading amp, level difference and polarity',
         data[1 + i * 2] = signal(i - 1000);
         data[2 + i * 2] = -0.33 * signal(i - 1000 + lag * rate / 1000);
       }
-      const frame = capture(data)!;
-      expect(estimateDelay([frame], true)).toBeCloseTo(lag, 3);
+      const frame = responses(data);
+      expect(estimateDelay(frame, true)).toBeCloseTo(lag, 3);
       const {a,b} = traces(frame, 0, 3, true);
+      expect(a[0][0]).toBe(0);
+      expect(b[1][0]).toBe(3);
       expect([...a,...b].every(point => point.every(Number.isFinite))).toBe(true);
     }
   }
 });
 
-test('silent and one-sided captures cannot set delays', () => {
+test('silent and one-sided responses cannot set delays', () => {
   const data = new Float32Array(4097);
   data[0] = 44100;
-  expect(capture(data)).toBeNull();
+  expect(estimateDelay(responses(data), false)).toBeNull();
   data[743] = 1;
-  expect(estimateDelay([capture(data)!], false)).toBeNull();
+  expect(estimateDelay(responses(data), false)).toBeNull();
 });

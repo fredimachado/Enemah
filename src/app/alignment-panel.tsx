@@ -1,44 +1,51 @@
 import { Button, Knob, Plot, Toggle } from '@soundor/components';
 import { StyleSheet, Text, View, useParameter } from '@soundor/react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { history } from 'soundor:history';
-import { streams } from 'soundor:native';
+import { ampResponses } from 'soundor:native';
 import { closeGestures, parameters as p } from './gestures';
-import { capture, estimateDelay, traces, type Capture } from './alignment';
+import { responses, estimateDelay, traces } from './alignment';
+
+// Only amp settings affect the probe. Delay and polarity move the existing
+// traces immediately, and routing or master trim do not change them.
+const probeControls = Object.values(p).filter(({id}) =>
+  id === 'input' || (/^(recto|orange|jcm)/.test(id) && !/(On|Delay)$/.test(id)));
+const probe = () => responses(ampResponses());
 
 export function AlignmentPanel() {
   const active = useParameter(p.align);
   const invert = useParameter(p.invert);
   const a = useParameter(p.rectoDelay);
   const b = useParameter(p.jcmDelay);
-  const [held, setHeld] = useState(false);
-  const [frame, setFrame] = useState<Capture>();
+  const [frame, setFrame] = useState(probe);
   const [warning, setWarning] = useState('');
-  const recent = useRef<Capture[]>([]);
 
   useEffect(() => {
-    if (held) return;
-    const receive = (data: Float32Array) => {
-      const next = capture(data);
-      if (!next) return;
-      const frames = recent.current;
-      if (frames[0]?.rate !== next.rate) frames.length = 0;
-      frames.push(next);
-      if (frames.length > 4) frames.shift();
-      setFrame(next);
+    let timer: ReturnType<typeof setTimeout>;
+    const schedule = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        setFrame(probe());
+        setWarning('');
+      }, 120);
     };
-    const last = streams.ampWaveforms.get();
-    if (last && !recent.current.length) receive(last);
-    return streams.ampWaveforms.subscribe(receive);
-  }, [held]);
+    const unsubscribe = probeControls.map(control => control.subscribe(schedule));
+    return () => {
+      clearTimeout(timer);
+      unsubscribe.forEach(stop => stop());
+    };
+  }, []);
 
   const lines = useMemo(() => traces(frame, active ? a : 0, active ? b : 0, invert),
     [frame, active, a, b, invert]);
 
   function apply(auto: boolean) {
-    const lag = auto ? estimateDelay(recent.current, invert) : 0;
+    // A click can come before the last knob edit has settled.
+    const current = auto ? probe() : frame;
+    if (auto) setFrame(current);
+    const lag = auto ? estimateDelay(current, invert) : 0;
     if (lag === null) {
-      setWarning(frame ? 'No clear match. Try another chord.' : 'Play a chord, then click Auto Align.');
+      setWarning('No clear match. Check gain and polarity.');
       return;
     }
     setWarning('');
@@ -55,20 +62,17 @@ export function AlignmentPanel() {
         <Toggle parameter={p.align} label="Alignment" color="lime" />
         <Button size="sm" onPress={() => apply(true)}>Auto Align</Button>
         <Button size="sm" onPress={() => apply(false)}>Reset delays</Button>
-        <Button size="sm" onPress={() => { setHeld(!held); setWarning(''); }} disabled={!frame}>
-          {held ? 'Resume' : 'Freeze'}
-        </Button>
-        <Text style={s.note}>{warning || (!frame ? 'Play a chord to capture both amps' :
-          held ? 'Frozen' : active ? 'Delays applied' : 'Delays bypassed')}</Text>
+        <Text style={s.note}>{warning || (active ? 'Amp impulse responses  •  Delays applied' :
+          'Amp impulse responses  •  Delays bypassed')}</Text>
       </View>
       <View style={s.row}>
         <View style={s.graph}>
-          <Plot width={437} height={168} accessibilityLabel="Amp waveforms">
+          <Plot width={437} height={168} accessibilityLabel="Amp impulse responses">
             <Plot.XAxis domain={[0, 6]} ticks={[0, 1, 2, 3, 4, 5, 6]} format={ms => `${ms} ms`} />
             <Plot.YAxis domain={[-1, 1]} ticks={[-1, 0, 1]} />
             <Plot.Grid />
-            {frame && <Plot.Line points={lines.a} color="coral" hideInReadout />}
-            {frame && <Plot.Line points={lines.b} color="lime" hideInReadout />}
+            <Plot.Line points={lines.a} color="coral" hideInReadout />
+            <Plot.Line points={lines.b} color="lime" hideInReadout />
           </Plot>
         </View>
         <View style={s.dial}>

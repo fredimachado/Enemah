@@ -1,6 +1,13 @@
 import { launchPlugin } from '@soundor/vitest-e2e';
 import { expect, test } from 'vitest';
 
+test('Auto Align uses the amp responses before any guitar audio arrives', async () => {
+  const plugin = await launchPlugin();
+  await plugin.getByRole('radio', {name: 'Align'}).click();
+  await plugin.getByRole('button', {name: 'Auto Align'}).click();
+  await expect(plugin.parameter('Alignment')).toHaveNormalizedValue(1);
+});
+
 test('selecting the JCM input EQ leaves the Rectifier and Double alone', async () => {
   const plugin = await launchPlugin();
   await plugin.getByRole('radio', { name: 'B / JCM', exact: true }).click();

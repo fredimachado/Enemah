@@ -101,10 +101,10 @@ export default defineSoundorConfig({
   editor: { width: 1100, height: 860, resizable: true,
     minWidth: 880, minHeight: 688, maxWidth: 1650, maxHeight: 1290 },
   runtimes: [vst3Runtime(), webRuntime()],
-  native: { streams: {
-    inputPeak: { type: 'float32' }, outputPeak: { type: 'float32' },
-    ampWaveforms: { type: 'buffer<float32>', maxLength: 4097 },
-  } },
+  native: {
+    streams: { inputPeak: { type: 'float32' }, outputPeak: { type: 'float32' } },
+    methods: { ampResponses: { returns: 'buffer<float32>' } },
+  },
   presets: [
     { id: 'default', name: 'Default', parameters: {} },
     { id: 'enemah', name: 'Enemah', parameters: {

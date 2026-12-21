@@ -1,14 +1,23 @@
-import { advanceTime, publishStream, render, screen, userEvent } from '@soundor/testing-library/react';
+import { advanceTime, mockNative, render, screen, userEvent } from '@soundor/testing-library/react';
 import { parameters as p } from 'soundor:parameters';
 import { history } from 'soundor:history';
 import { expect, test } from 'vitest';
 import { App } from '../app';
 import { ampInputs } from '../amp-inputs';
 
+function mockPulse() {
+  const data = new Float32Array(961);
+  data[0] = 48000;
+  data[1 + 2*36] = 1;
+  data[2 + 2*12] = 0.7;
+  mockNative('ampResponses', () => data);
+}
+
 const dial = (name: string) => screen.getByRole('adjustable', { name, exact: true });
 const button = (name: string) => screen.getByRole('togglebutton', { name, exact: true });
 
 test('every host parameter has a named control', async () => {
+  mockPulse();
   await render(<App />);
   const user = userEvent.setup();
   const jcmPanel = new Set<string>(Object.values(ampInputs.jcm).map(param => param.id));
@@ -34,19 +43,13 @@ test('every host parameter has a named control', async () => {
   }
 });
 
-test('Auto Align measures the raw pair, ignores silence and preserves bypassed values', async () => {
+test('Auto Align works without playback and preserves bypassed values', async () => {
+  mockPulse();
   await render(<App />);
   const user = userEvent.setup();
   await user.click(screen.getByRole('radio', {name: 'Align'}));
   const auto = screen.getByRole('button', {name: 'Auto Align'});
-  await user.click(auto);
   expect(p.align.get()).toBe(false);
-  const data = new Float32Array(4097);
-  data[0] = 48000;
-  data[1 + 2*600] = 1;
-  data[2 + 2*576] = 0.7;
-  publishStream('ampWaveforms', data);
-  await advanceTime(100);
   await user.click(auto);
   expect(p.align.get()).toBe(true);
   expect(p.rectoDelay.get()).toBe(0);

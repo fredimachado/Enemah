@@ -1,4 +1,4 @@
-use crate::alignment::{Alignment, Capture};
+use crate::alignment::Alignment;
 use crate::double::SecondTake;
 use crate::eq::{EqControls, OutputCuts};
 use crate::filters::{Filter, Shape::*, approach, cascade};
@@ -309,7 +309,7 @@ impl Rig {
         self.prev = 0.;
         self.phase = 0;
     }
-    fn tick(&mut self, input: f32, c: &Controls) -> f64 {
+    fn amp_outputs(&mut self, input: f32, c: &Controls) -> [f64; 2] {
         for (eq, setting) in self.inputs.iter_mut().zip(&c.eq) {
             eq.refresh(setting, self.phase == 0);
         }
@@ -374,6 +374,11 @@ impl Rig {
             let signal = y as f64 + c.cabs[i] * (speaker - y) as f64;
             post_cab[i] = h.cuts.tick(c.amp_cuts[i], signal);
         }
+        post_cab
+    }
+
+    fn tick(&mut self, input: f32, c: &Controls) -> f64 {
+        let post_cab = self.amp_outputs(input, c);
         let aligned = self.alignment.tick(post_cab, c.delay);
         let mix = c.fade[0] * c.mix[0] * aligned[0] + c.fade[1] * c.mix[1] * aligned[1];
         let wet = mix * 0.32;
@@ -385,9 +390,25 @@ impl Rig {
     }
 }
 
+// Fixed 10 ms probe, rendered only by the editor's controller. This rig
+// shares no filters, tube state or samples with the live processor.
+pub(crate) fn amp_responses(params: &Parameters) -> Vec<f32> {
+    const RATE: f32 = 48000.;
+    let c = Controls::read(params);
+    let mut rig = Rig::default();
+    rig.prepare(RATE, &c);
+    // Rate followed by interleaved A/B, before alignment, polarity and blend.
+    let mut data = Vec::with_capacity(961);
+    data.push(RATE);
+    for i in 0..480 {
+        let pulse = if i == 0 { 0.0001 * c.input as f32 } else { 0. };
+        data.extend(rig.amp_outputs(pulse, &c).map(|x| x as f32));
+    }
+    data
+}
+
 #[derive(Default)]
 pub struct PluginProcessor {
-    capture: Capture,
     cuts: [OutputCuts; 2],
     rigs: [Rig; 2],
     // Centish generates the second DI before either nonlinear stage.
@@ -450,7 +471,6 @@ impl PluginProcessor {
 
 impl Processor for PluginProcessor {
     fn prepare(&mut self, ctx: &PrepareContext) {
-        self.capture.prepare(ctx.sample_rate);
         for cuts in &mut self.cuts {
             cuts.prepare(ctx.sample_rate);
         }
@@ -468,7 +488,6 @@ impl Processor for PluginProcessor {
         self.reset();
     }
     fn reset(&mut self) {
-        self.capture.reset();
         for cuts in &mut self.cuts {
             cuts.reset();
         }
@@ -536,9 +555,6 @@ impl Processor for PluginProcessor {
                 dry_l
             };
             let [a, b] = self.frame(dry_l, dry_r, r.is_some());
-            if let Some(packet) = self.capture.push(self.rigs[0].alignment.raw) {
-                ctx.streams.amp_waveforms.publish(packet);
-            }
             self.peaks[0] =
                 self.peaks[0].max(dry_l.abs().max(dry_r.abs()) * self.controls.input as f32);
             self.peaks[1] = self.peaks[1].max(a.abs().max(b.abs()));

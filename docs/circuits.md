@@ -138,7 +138,9 @@ The shared input is calibrated at 1.5 V peak per full-scale sample. Nonlinear st
 
 [Alignment](../lib/src/alignment.rs) delays the filtered amp outputs independently by up to 3 ms before polarity and blend. Each take has its own delay history. Zero delay uses the current sample directly. Fractional delays use four-point Lagrange interpolation with a 5 ms crossfade between settings.
 
-The editor receives 2,048 pairs of samples per capture at up to 48 kHz from the original performance (left input for independent stereo). [Auto Align](../src/app/alignment.ts) compares up to four recent captures using cross-correlation with the selected polarity. A parabolic fit around the peak estimates fractional timing. The editor applies one correction to the leading amp and leaves the relative timing of the two takes intact. The offsets depend on the guitar part, cabinets and filters. A single delay cannot correct frequency-dependent phase differences.
+When Align opens or the amp settings settle, the [controller](../lib/src/controller.rs) renders a 10 ms response from a fresh copy of the two amp paths at 48 kHz. A single −80 dBFS sample goes through the input trim, each input EQ, preamp, power stage, cabinet switch and individual output cuts. The probe stays isolated from playback. The graph scales each response to its own peak and previews polarity and delay separately.
+
+[Auto Align](../src/app/alignment.ts) cross-correlates the zero-padded responses with the selected polarity. A parabolic fit around the peak estimates fractional timing. The editor applies one correction to the leading amp and leaves the relative timing of the two takes intact. This is a low-level timing reference for a nonlinear rig. Distortion changes the response at playing levels, and a single delay cannot correct frequency-dependent phase differences.
 
 ### Double
 

@@ -67,20 +67,14 @@ fn align_delays_each_cab_before_blending_on_both_takes() {
             .parameter("rectoDelay", a)
             .parameter("jcmDelay", b)
             .build();
-        let samples = plugin.process(&[&x]);
-        (
-            samples,
-            plugin.stream_buffer::<f32>("ampWaveforms").unwrap(),
-        )
+        plugin.process(&[&x])
     };
-    let (dry, scope) = run(50., 0., 0., 0.);
-    assert_eq!(scope[0], 48000.);
-    assert_eq!(dry, run(50., 0., 0.123, 2.9).0);
-    assert_eq!(dry, run(50., 1., 0., 0.).0);
-    let (mix, scope2) = run(50., 1., 0.5, 3.);
-    assert_eq!(scope, scope2);
-    let a = run(0., 0., 0., 0.).0;
-    let b = run(100., 0., 0., 0.).0;
+    let dry = run(50., 0., 0., 0.);
+    assert_eq!(dry, run(50., 0., 0.123, 2.9));
+    assert_eq!(dry, run(50., 1., 0., 0.));
+    let mix = run(50., 1., 0.5, 3.);
+    let a = run(0., 0., 0., 0.);
+    let b = run(100., 0., 0., 0.);
     for ch in 0..2 {
         for (i, &y) in mix[ch].iter().enumerate() {
             let recto = if i < 24 { 0. } else { a[ch][i - 24] };
@@ -138,24 +132,18 @@ fn head_cuts_are_independent_before_alignment_and_blend() {
             for &(id, hz) in cuts {
                 builder = builder.parameter(id, hz);
             }
-            let mut plugin = builder.build();
-            let y = plugin.process(&[&x]);
-            (y, plugin.stream_buffer::<f32>("ampWaveforms").unwrap())
+            builder.build().process(&[&x])
         };
         for (blend, low, high) in [
             (0., "rectoOutLowCut", "rectoOutHighCut"),
             (100., "jcmOutLowCut", "jcmOutHighCut"),
         ] {
             for (param, hz, shared) in [(low, 380., "outLowCut"), (high, 1750., "outHighCut")] {
-                let (cut, measured) = run(blend, &[(param, hz)]);
-                let (mix, raw) = run(blend, &[(shared, hz)]);
-                assert_ne!(measured, raw);
+                let cut = run(blend, &[(param, hz)]);
+                let mix = run(blend, &[(shared, hz)]);
                 assert_eq!(cut, mix);
-                assert_ne!(cut, run(blend, &[]).0);
-                assert_eq!(
-                    run(100. - blend, &[]).0,
-                    run(100. - blend, &[(param, hz)]).0
-                );
+                assert_ne!(cut, run(blend, &[]));
+                assert_eq!(run(100. - blend, &[]), run(100. - blend, &[(param, hz)]));
             }
         }
     }

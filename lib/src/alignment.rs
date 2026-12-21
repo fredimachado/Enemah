@@ -12,7 +12,6 @@ pub(crate) struct Alignment {
     next: [f64; 2],
     fade: usize,
     duration: usize,
-    pub(crate) raw: [f64; 2],
 }
 
 impl Alignment {
@@ -29,7 +28,6 @@ impl Alignment {
         self.pos = 0;
         self.fade = 0;
         self.first = true;
-        self.raw = [0.; 2];
     }
 
     // Four-point Lagrange interpolation. Below one sample the first
@@ -37,7 +35,7 @@ impl Alignment {
     #[inline]
     fn read(&self, ch: usize, ms: f64) -> f64 {
         if ms == 0. {
-            return self.raw[ch];
+            return self.ring[self.pos][ch];
         }
         let samples = ms.clamp(0., MAX_MS) * self.samples_per_ms;
         let start = (samples as usize).saturating_sub(1);
@@ -57,7 +55,6 @@ impl Alignment {
     }
 
     pub(crate) fn tick(&mut self, raw: [f64; 2], target: [f64; 2]) -> [f64; 2] {
-        self.raw = raw;
         self.ring[self.pos] = raw;
         if self.first {
             self.current = target;
@@ -85,52 +82,6 @@ impl Alignment {
             self.pos = 0;
         }
         out
-    }
-}
-
-// Packet layout: analysis rate in Hz, then interleaved A/B pairs.
-// Only the original performance goes to the scope. No delay, polarity
-// or blend is baked into the capture, so a held frame can be re-edited.
-#[derive(Default)]
-pub(crate) struct Capture {
-    data: Vec<f32>,
-    stride: usize,
-    sum: [f64; 2],
-    count: usize,
-    index: usize,
-}
-
-impl Capture {
-    pub(crate) fn prepare(&mut self, rate: f64) {
-        self.stride = (rate / 48000.).ceil().max(1.) as usize;
-        self.data.resize(4097, 0.);
-        self.data[0] = (rate / self.stride as f64) as f32;
-        self.reset();
-    }
-
-    pub(crate) fn reset(&mut self) {
-        self.index = 1;
-        self.count = 0;
-        self.sum = [0.; 2];
-    }
-
-    pub(crate) fn push(&mut self, pair: [f64; 2]) -> Option<&[f32]> {
-        self.sum[0] += pair[0];
-        self.sum[1] += pair[1];
-        self.count += 1;
-        if self.count == self.stride {
-            let scale = 0.32 / self.stride as f64;
-            self.data[self.index] = (self.sum[0] * scale) as f32;
-            self.data[self.index + 1] = (self.sum[1] * scale) as f32;
-            self.index += 2;
-            self.count = 0;
-            self.sum = [0.; 2];
-            if self.index == self.data.len() {
-                self.index = 1;
-                return Some(&self.data);
-            }
-        }
-        None
     }
 }
 

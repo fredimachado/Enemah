@@ -1,6 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { openPlugin, outputSlider, savedParameters } from './plugin';
 
+test('the static amp curves work with playback stopped', async ({page}) => {
+  await openPlugin(page);
+  await page.getByRole('radio', {name: 'Align', exact: true}).first().click();
+  await page.getByRole('button', {name: 'Auto Align'}).first().click();
+  await expect.poll(() => savedParameters(page)).toMatchObject({align: true});
+});
+
 test('keyboard output trim survives a reload', async ({page}) => {
   await openPlugin(page);
   const slider = outputSlider(page);

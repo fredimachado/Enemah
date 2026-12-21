@@ -36,9 +36,9 @@ Low Cut rolls off lows below the selected frequency (20 Hz to 1 kHz), and High C
 
 ### Alignment
 
-Open **Align** in the lower left and play a chord. The graph shows six milliseconds of the Rectifier (coral) and JCM (gold) from the original take, after the individual output cuts and before Blend. It includes the selected polarity and previews the enabled delays. **Freeze** holds the capture while you adjust the timing. Audio keeps playing.
+Open **Align** to compare the Rectifier (coral) and JCM (gold). The graph shows the first six milliseconds of each amp’s response to the same quiet test pulse. The curves stay still while you play. They update when you change amp settings, cabinets or filters. Each curve is scaled to its own peak so you can see both even when one is much quieter.
 
-**Auto Align** compares the most recent captures and delays the leading amp once. It respects Invert JCM and turns on Alignment when it finds a match. You can also set either delay manually from 0 to 3 ms in steps of 0.001 ms. Toggle **Alignment** to compare with the original sound while keeping the delay settings. Both Double takes use the same offsets. The most correlated blend can sound brighter or louder. Check the result by ear.
+**Auto Align** compares these responses, even with playback stopped, and delays the leading amp once. It respects Invert JCM and turns on Alignment when it finds a match. You can also set either delay manually from 0 to 3 ms in steps of 0.001 ms. Toggle **Alignment** to compare with the original sound while keeping the delay settings. Both Double takes use the same offsets. The delay that works best for a loud chord can differ from the pulse estimate. Check the result by ear.
 
 ### Starting settings
 
