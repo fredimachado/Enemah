@@ -97,6 +97,22 @@ test('solo ignores the blend and switching back restores the mix', async () => {
   expect(dial('Blend').accessibility.state?.disabled).not.toBe(true);
 });
 
+test('all four mix knobs reset to their defaults with Home', async () => {
+  await render(<App />);
+  const user = userEvent.setup();
+  for (const param of [p.input, p.output, p.blend, p.spread]) {
+    const before = param.get();
+    dial(param.info.label).focus();
+    await user.keyboard('{ArrowUp}');
+    await advanceTime(300);
+    expect(param.get()).toBeGreaterThan(before);
+    await user.keyboard('{Home}');
+    await advanceTime(300);
+    expect(param.get()).toBe(before);
+  }
+  expect(screen.getByText(/A 50%\s+B 50%/)).toBeDefined();
+});
+
 test('keyboard editing, reset and cabinet switches are independent', async () => {
   await render(<App />);
   const user = userEvent.setup();

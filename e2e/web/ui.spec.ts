@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openPlugin, outputSlider, savedParameters } from './plugin';
+import { openPlugin, outputKnob, savedParameters } from './plugin';
 
 test('the static amp curves work with playback stopped', async ({page}) => {
   await openPlugin(page);
@@ -10,13 +10,13 @@ test('the static amp curves work with playback stopped', async ({page}) => {
 
 test('keyboard output trim survives a reload', async ({page}) => {
   await openPlugin(page);
-  const slider = outputSlider(page);
-  await slider.focus();
-  await page.keyboard.press('Home');
-  await expect(slider).toHaveAttribute('aria-valuetext', '-36.0 dB');
+  const knob = outputKnob(page);
+  await knob.focus();
+  for (let i = 0; i < 8; i++) await page.keyboard.press('PageDown');
+  await expect(knob).toHaveAttribute('aria-valuetext', '-36.0 dB');
   await expect.poll(() => savedParameters(page)).toMatchObject({output: -36});
   await page.reload();
-  await expect(slider).toHaveAttribute('aria-valuetext', '-36.0 dB');
+  await expect(knob).toHaveAttribute('aria-valuetext', '-36.0 dB');
 });
 
 test('both gains can be changed in the real editor', async ({page}) => {

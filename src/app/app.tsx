@@ -1,4 +1,4 @@
-import { Button, DropdownMenu, Menu, Knob, LevelMeter, ResizeGrip, SegmentedControl, Slider, Toggle } from '@soundor/components';
+import { Button, DropdownMenu, Menu, Knob, LevelMeter, ResizeGrip, SegmentedControl, Toggle } from '@soundor/components';
 import { useState } from 'react';
 import { ThemeProvider } from '@soundor/components/theme';
 import { Image, StyleSheet, Text, View, useNativeStream, useParameter, usePresetSelection } from '@soundor/react';
@@ -174,6 +174,15 @@ function OutputPanel() {
   );
 }
 
+const mixTheme = {
+  size: {knobSm: 40},
+  components: {Knob: {
+    root: {width: 104},
+    label: {marginTop: 1},
+    value: {marginTop: 1},
+  }},
+} as const;
+
 function Mix() {
   const [page, setPage] = useState<'eq' | 'align'>('eq');
   const aligned = useParameter(p.align);
@@ -182,7 +191,7 @@ function Mix() {
   const blend = useParameter(p.blend);
   const portion = a && b ? Number(blend.toFixed(1)) : b ? 100 : 0;
   const status = !a && !b ? 'MUTED' : portion === 0 ? 'TRIPLE ONLY' : portion === 100 ? 'JCM ONLY'
-    : `A  ${Number((100 - portion).toFixed(1))}%     /     B  ${portion}%`;
+    : `A ${Number((100 - portion).toFixed(1))}%  B ${portion}%`;
   return (
     <View style={s.mix}>
       <View style={s.routing}>
@@ -191,23 +200,23 @@ function Mix() {
             {value: 'eq', label: 'Input EQ'},
             {value: 'align', label: aligned ? 'Align •' : 'Align'},
           ]} />
-        <View style={s.row}>
-          <Slider parameter={p.input} width={103} />
-          <Slider parameter={p.output} width={103} />
-        </View>
-        <View style={s.balance}>
-          <Text style={s.caption}>{status}</Text>
+        <ThemeProvider theme={mixTheme}>
           <View style={s.row}>
-            <Text style={[s.channel, {color: '#ff8469'}]}>A</Text>
-            <Slider parameter={p.blend} width={180} disabled={!a || !b} />
-            <Text style={[s.channel, {color: '#ffd173'}]}>B</Text>
+            <Knob parameter={p.input} size="sm" resetOnHome />
+            <Knob parameter={p.output} size="sm" resetOnHome />
           </View>
-        </View>
+          <View style={s.row}>
+            <View style={s.balance}>
+              <Knob parameter={p.blend} size="sm" disabled={!a || !b} showValue={false} resetOnHome />
+              <Text style={s.ratio}>{status}</Text>
+            </View>
+            <Knob parameter={p.spread} size="sm" color="lime" resetOnHome />
+          </View>
+        </ThemeProvider>
         <View style={s.row}>
           <Toggle parameter={p.invert} style={s.switch} label="Invert JCM" />
           <Toggle parameter={p.double} color="lime" style={s.switch} />
         </View>
-        <Slider parameter={p.spread} width={220} size="sm" color="lime" />
       </View>
       <View style={s.rule} />
       {page === 'eq' ? <InputEqPanel /> : <AlignmentPanel />}
@@ -300,8 +309,9 @@ const s = StyleSheet.create({
   mix: {height: 244, backgroundColor: '#20252a', borderRadius: 5, flexDirection: 'row',
     alignItems: 'center', justifyContent: 'space-evenly'},
   rule: {height: 206, width: 1, backgroundColor: '#494f54'},
-  row: {flexDirection: 'row', alignItems: 'center', gap: 14},
-  balance: {alignItems: 'center', gap: 5},
+  row: {flexDirection: 'row', alignItems: 'center', gap: 12},
+  balance: {alignItems: 'center', gap: 1},
+  ratio: {fontSize: 11, color: '#d4d6d5', textAlign: 'center'},
   routing: {alignItems: 'center', height: 224, justifyContent: 'space-between'},
   cuts: {alignItems: 'center', width: 110, height: 224, justifyContent: 'space-between'},
 });

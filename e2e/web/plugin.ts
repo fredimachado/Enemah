@@ -7,8 +7,8 @@ export async function openPlugin(page: Page): Promise<void> {
   await expect(page.getByRole('slider', { name: 'Rectifier Gain', exact: true }).first()).toBeVisible();
 }
 
-/** The plugin's output slider (the host's settings have a control too). */
-export const outputSlider = (page: Page) =>
+/** The plugin's output knob (the host's settings have a control too). */
+export const outputKnob = (page: Page) =>
   page.getByRole('slider', { name: 'Output', exact: true }).first();
 
 /** Presses Play in the web host: the default input plays through the plugin. */

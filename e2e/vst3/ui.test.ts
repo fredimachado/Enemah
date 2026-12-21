@@ -44,7 +44,7 @@ test('output cuts keep independent values when switching between amps and mix', 
 
 test('moving Blend all the way to B selects the Marshall', async () => {
   const plugin = await launchPlugin();
-  await plugin.getByRole('adjustable', { name: 'Blend' }).drag({deltaX: 400});
+  await plugin.getByRole('adjustable', { name: 'Blend' }).drag({deltaY: -250});
   await expect(plugin.parameter('Blend')).toHaveNormalizedValue(1);
   await expect(plugin.getByText('JCM ONLY')).toBeVisible();
 });

@@ -2,7 +2,7 @@
 
 Enemah runs one guitar through two high-gain heads in parallel. Each head has its own preamp, power stage and switchable 4×12. Double can turn a mono performance into a stereo pair. Both paths are dry, without reverb or room simulation.
 
-![Enemah editor with two heads and a shared blend slider](docs/editor.png)
+![Enemah editor with two heads and a shared blend knob](docs/editor.png)
 
 ## Play
 
@@ -13,7 +13,7 @@ Enemah runs one guitar through two high-gain heads in parallel. Each head has it
 The two heads run together with one active channel each. The [circuit notes](docs/circuits.md) list the reference revisions, stage checks and remaining estimates. The Triple uses an extrapolation from a two-channel Dual drawing and the Triple parts list. Each head has a stock 4×12 and an optional Enemah cabinet. The amp names identify the design references. No manufacturer endorsement is implied.
 
 - **Input** sets the drive into both heads. Start at 0 dB. The active Rectifier **Master** and JCM **Volume** drive their respective phase inverters and output tubes. Use **Output** to adjust the final listening level.
-- **Blend** runs from A on the left to B on the right. Start at 50% with Red Master at 3.5 and JCM Volume B at 5. Try **Invert JCM** if the two paths cancel when mixed.
+- Turn **Blend** counterclockwise toward A or clockwise toward B. The readout shows both percentages. Start at 50% with Red Master at 3.5 and JCM Volume B at 5. Try **Invert JCM** if the two paths cancel when mixed.
 - **Amp On** switches each branch in or out. With one amp on, it plays at full mix weight. With both off, the output is silent. **Bypass** returns the dry guitar.
 - Select **Enemah** in the header to load the [mono tone match](docs/cabinets.md). It blends 60% Red Modern and 40% JCM Channel A. Input and Output stay at your current levels. The comparison used 0 dB for each.
 - Try **Enemah Smooth** for less fizz on sustained chords. It uses the same cabinets with a 52% Rectifier and 48% Marshall blend. Switch between the two presets without changing Double or Spread.
