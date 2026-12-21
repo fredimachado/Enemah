@@ -1,6 +1,18 @@
 import { launchPlugin } from '@soundor/vitest-e2e';
 import { expect, test } from 'vitest';
 
+test('selecting the JCM input EQ leaves the Rectifier and Double alone', async () => {
+  const plugin = await launchPlugin();
+  await plugin.getByRole('radio', { name: 'B / JCM', exact: true }).click();
+  await plugin.getByRole('togglebutton', { name: 'JCM Input EQ', exact: true }).click();
+  await expect(plugin.parameter('JCM Input EQ')).toHaveNormalizedValue(1);
+  await expect(plugin.parameter('Rectifier Input EQ')).toHaveNormalizedValue(0);
+  await expect(plugin.parameter('Double')).toHaveNormalizedValue(0);
+  for (const name of ['Output Low Cut', 'Output High Cut']) {
+    await expect(plugin.getByRole('adjustable', {name})).toHaveValueText('Off');
+  }
+});
+
 test('moving Blend all the way to B selects the Marshall', async () => {
   const plugin = await launchPlugin();
   await plugin.getByRole('adjustable', { name: 'Blend' }).drag({deltaX: 400});

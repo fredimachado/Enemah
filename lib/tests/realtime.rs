@@ -14,6 +14,21 @@ fn allocation_free_during_processing_automation_and_reset() {
         let input: Vec<_> = (0..4096).map(|i| (i as f32 * 0.04).sin()).collect();
         p.process(&[&input, &input]);
         for changes in [
+            [
+                ("rectoInEq", 1.),
+                ("rectoInEqGain", 9.),
+                ("rectoDefinition", 5.),
+            ],
+            [
+                ("jcmInEq", 1.),
+                ("jcmInLowCut", 180.),
+                ("jcmInHighCut", 7500.),
+            ],
+            [
+                ("outLowCut", 70.),
+                ("outHighCut", 6300.),
+                ("rectoInEqType", 2.),
+            ],
             [("double", 1.), ("spread", 20.), ("input", -3.)],
             [("double", 0.), ("spread", 3.), ("input", 0.)],
             [("output", -6.), ("rectoGain", 8.), ("rectoMaster", 4.)],

@@ -4,7 +4,8 @@ import { Image, StyleSheet, Text, View, useNativeStream, useParameter, usePreset
 import { history } from 'soundor:history';
 import { presets, type Preset } from 'soundor:presets';
 import { streams } from 'soundor:native';
-import { parameters as p } from 'soundor:parameters';
+import { closeGestures, parameters as p } from './gestures';
+import { InputEqPanel } from './input-eq-panel';
 import logo from '../../assets/logo.svg';
 import cabinet from '../../assets/cab.svg';
 import steel from '../../assets/recto.svg';
@@ -156,24 +157,33 @@ function Mix() {
     : `A  ${Number((100 - portion).toFixed(1))}%     /     B  ${portion}%`;
   return (
     <View style={s.mix}>
-      <Slider parameter={p.input} width={166} />
-      <View style={s.rule} />
-      <View style={s.balance}>
-        <Text style={s.caption}>{status}</Text>
+      <View style={s.routing}>
         <View style={s.row}>
-          <Text style={[s.channel, {color: '#ff8469'}]}>A</Text>
-          <Slider parameter={p.blend} width={228} disabled={!a || !b} />
-          <Text style={[s.channel, {color: '#ffd173'}]}>B</Text>
+          <Slider parameter={p.input} width={103} />
+          <Slider parameter={p.output} width={103} />
         </View>
+        <View style={s.balance}>
+          <Text style={s.caption}>{status}</Text>
+          <View style={s.row}>
+            <Text style={[s.channel, {color: '#ff8469'}]}>A</Text>
+            <Slider parameter={p.blend} width={180} disabled={!a || !b} />
+            <Text style={[s.channel, {color: '#ffd173'}]}>B</Text>
+          </View>
+        </View>
+        <View style={s.row}>
+          <Toggle parameter={p.invert} style={s.switch} label="Invert JCM" />
+          <Toggle parameter={p.double} color="lime" style={s.switch} />
+        </View>
+        <Slider parameter={p.spread} width={220} size="sm" color="lime" />
       </View>
-      <Toggle parameter={p.invert} style={{alignSelf: 'center'}} label="Invert JCM" />
       <View style={s.rule} />
-      <View style={s.double}>
-        <Toggle parameter={p.double} color="lime" style={s.switch} />
-        <Slider parameter={p.spread} width={166} size="sm" color="lime" />
+      <InputEqPanel />
+      <View style={s.rule} />
+      <View style={s.cuts}>
+        <Text style={s.caption}>OUTPUT</Text>
+        <Knob parameter={p.outLowCut} label="Low Cut" accessibilityLabel={p.outLowCut.info.label} size="sm" resetOnHome />
+        <Knob parameter={p.outHighCut} label="High Cut" accessibilityLabel={p.outHighCut.info.label} size="sm" resetOnHome />
       </View>
-      <View style={s.rule} />
-      <Slider parameter={p.output} width={166} />
     </View>
   );
 }
@@ -206,7 +216,7 @@ function PresetMenu() {
       <DropdownMenu.Content accessibilityLabel="Factory presets" styles={{ root: { minWidth: 184 } }}>
         {presets.list().filter(item => item.ref.source === 'factory').map(item => (
           <Menu.Item key={item.ref.id} checked={selected?.source === 'factory' && selected.id === item.ref.id}
-            onPress={() => loadPreset(item)}>
+            onPress={() => closeGestures(() => loadPreset(item))}>
             {item.name}
           </Menu.Item>
         ))}
@@ -258,10 +268,11 @@ const s = StyleSheet.create({
     fontWeight: 'bold', color: '#211e18'},
   controls: {width: 712, flexDirection: 'row', justifyContent: 'space-evenly', alignItems: 'center'},
   cab: {width: 145, alignItems: 'center', gap: 10},
-  mix: {height: 104, backgroundColor: '#20252a', borderRadius: 5, flexDirection: 'row',
+  mix: {height: 244, backgroundColor: '#20252a', borderRadius: 5, flexDirection: 'row',
     alignItems: 'center', justifyContent: 'space-evenly'},
-  rule: {height: 54, width: 1, backgroundColor: '#494f54'},
+  rule: {height: 206, width: 1, backgroundColor: '#494f54'},
   row: {flexDirection: 'row', alignItems: 'center', gap: 14},
   balance: {alignItems: 'center', gap: 5},
-  double: {alignItems: 'center', gap: 5},
+  routing: {alignItems: 'center', height: 211, justifyContent: 'space-between'},
+  cuts: {alignItems: 'center', width: 105, height: 202, justifyContent: 'space-between'},
 });

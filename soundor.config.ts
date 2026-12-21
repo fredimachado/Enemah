@@ -1,4 +1,4 @@
-import { defineSoundorConfig } from '@soundor/config';
+import { defineSoundorConfig, type Float32Parameter } from '@soundor/config';
 import { vst3Runtime } from '@soundor/vst3-runtime';
 import { webRuntime } from '@soundor/web-runtime';
 
@@ -6,6 +6,74 @@ const knob = (label: string, value: number, min = 0, max = 10, unit?: string) =>
   type: 'float32', label, min, max, ...(unit ? {unit} : {}), step: 0.1, default: value,
 } as const);
 const toggle = (label: string, value = true) => ({type: 'boolean', label, default: value} as const);
+
+const INPUT_EQ_Q_MAX = 4;
+
+const inputEqOptions = [
+  { value: 'peaking',   label: 'Peaking' },
+  { value: 'lowShelf',  label: 'Low Shelf' },
+  { value: 'highShelf', label: 'High Shelf' },
+] as const;
+
+function cut(
+  label: string,
+  min: number,
+  max: number,
+  off: number,
+): Float32Parameter {
+  return {
+    type: 'float32', label, unit: 'Hz', min, max,
+    default: off, mapping: 'log',
+    format: e => {
+      const nearOff = off === min
+        ? e.lt(e.value, min + 0.1)
+        : e.gt(e.value, max - 0.1);
+      const numeric = e.if(
+        nearOff,
+        e.fixed(e.value, off === min ? 6 : 3),
+        e.fixed(e.value, 1),
+      );
+      return e.if(e.eq(e.value, off), 'Off', e.concat(numeric, ' Hz'));
+    },
+    parse: e => {
+      const text = e.lower(e.trim(e.text));
+      return e.if(
+        e.eq(text, 'off'),
+        e.float32(off),
+        e.parseFloat32(e.removeSuffix(text, 'hz')),
+      );
+    },
+  };
+}
+
+const inputEq = {
+  inEq: toggle('Input EQ', false),
+  inEqType: {
+    type: 'choice', label: 'EQ Type',
+    default: 'peaking', options: inputEqOptions,
+  },
+  inEqFreq: {
+    type: 'float32', label: 'EQ Frequency', unit: 'Hz',
+    min: 20, max: 20000, default: 1000,
+    mapping: 'log',
+  },
+  inEqQ: {
+    type: 'float32', label: 'EQ Q',
+    min: 0.1, max: INPUT_EQ_Q_MAX, default: Math.fround(0.707),
+    mapping: 'log',
+    format: e => e.fixed(e.value, 3), parse: 'default',
+  } satisfies Float32Parameter,
+  inEqGain: {
+    type: 'float32', label: 'EQ Gain', unit: 'dB',
+    min: -12, max: 12, step: 0.1, default: 0,
+  },
+  inLowCut: cut('Low Cut', 20, 1000, 20),
+  inHighCut: cut('High Cut', 1000, 20000, 20000),
+  definition: {
+    type: 'float32', label: 'Definition',
+    min: -10, max: 10, step: 0.1, default: 0,
+  },
+} as const;
 
 export default defineSoundorConfig({
   plugin: {
@@ -25,8 +93,8 @@ export default defineSoundorConfig({
     defaultLayout: 'guitar',
     tail: {mode: 'fixed', seconds: 1},
   },
-  editor: { width: 1100, height: 720, resizable: true,
-    minWidth: 880, minHeight: 576, maxWidth: 1650, maxHeight: 1080 },
+  editor: { width: 1100, height: 860, resizable: true,
+    minWidth: 880, minHeight: 688, maxWidth: 1650, maxHeight: 1290 },
   runtimes: [vst3Runtime(), webRuntime()],
   native: { streams: { inputPeak: { type: 'float32' }, outputPeak: { type: 'float32' } } },
   presets: [
@@ -86,6 +154,24 @@ export default defineSoundorConfig({
       jcmEnemah: toggle('JCM Enemah cab', false),
       double: { ...toggle('Double', false), preset: false },
       spread: { ...knob('Spread', 6, 3, 20, 'ms'), preset: false },
+      rectoInEq: { ...inputEq.inEq, label: 'Rectifier Input EQ' },
+      rectoInEqType: { ...inputEq.inEqType, label: 'Rectifier EQ Type' },
+      rectoInEqFreq: { ...inputEq.inEqFreq, label: 'Rectifier EQ Frequency' },
+      rectoInEqQ: { ...inputEq.inEqQ, label: 'Rectifier EQ Q' },
+      rectoInEqGain: { ...inputEq.inEqGain, label: 'Rectifier EQ Gain' },
+      rectoInLowCut: { ...inputEq.inLowCut, label: 'Rectifier Low Cut' },
+      rectoInHighCut: { ...inputEq.inHighCut, label: 'Rectifier High Cut' },
+      rectoDefinition: { ...inputEq.definition, label: 'Rectifier Definition' },
+      jcmInEq: { ...inputEq.inEq, label: 'JCM Input EQ' },
+      jcmInEqType: { ...inputEq.inEqType, label: 'JCM EQ Type' },
+      jcmInEqFreq: { ...inputEq.inEqFreq, label: 'JCM EQ Frequency' },
+      jcmInEqQ: { ...inputEq.inEqQ, label: 'JCM EQ Q' },
+      jcmInEqGain: { ...inputEq.inEqGain, label: 'JCM EQ Gain' },
+      jcmInLowCut: { ...inputEq.inLowCut, label: 'JCM Low Cut' },
+      jcmInHighCut: { ...inputEq.inHighCut, label: 'JCM High Cut' },
+      jcmDefinition: { ...inputEq.definition, label: 'JCM Definition' },
+      outLowCut: cut('Output Low Cut', 20, 1000, 20),
+      outHighCut: cut('Output High Cut', 1000, 20000, 20000),
     },
   },
 });

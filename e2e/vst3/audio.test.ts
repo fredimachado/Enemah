@@ -20,6 +20,8 @@ test('sessions restore both heads and the blend', async () => {
     'Rectifier Bass': 3, 'Rectifier Orange channel': 1, 'Orange Clean mode': 1,
     'Rectifier Enemah cab': 1, 'JCM Enemah cab': 1,
     Double: 1, Spread: 13,
+    'Rectifier Input EQ': 1, 'Rectifier EQ Gain': 4.5, 'Rectifier Definition': -2,
+    'JCM EQ Gain': -3, 'JCM High Cut': 7400, 'Output Low Cut': 78, 'Output High Cut': 5600,
     'Orange Gain': 6, 'Orange Master': 4, 'JCM Lead Gain': 17,
     'JCM Channel A': 1, 'JCM Gain A': 7, 'JCM Volume A': 3, Blend: 79, 'JCM Cab': 0,
   };

@@ -54,6 +54,57 @@ fn parallel_mix_is_the_weighted_sum_of_two_complete_independent_rigs() {
 }
 
 #[test]
+fn input_eq_follows_the_head_on_both_takes_with_or_without_double() {
+    let x = riff(6000);
+    for double in [0., 1.] {
+        for (blend, own, other) in [(0., "rectoInEq", "jcmInEq"), (100., "jcmInEq", "rectoInEq")] {
+            let run = |enable: &str, amount| {
+                TestProcessor::<PluginProcessor>::new()
+                    .named_layout("guitar")
+                    .sample_rate(48000.)
+                    .parameter("double", double)
+                    .parameter("blend", blend)
+                    .parameter("rectoInLowCut", 440.)
+                    .parameter("jcmInLowCut", 440.)
+                    .parameter(enable, amount)
+                    .build()
+                    .process(&[&x])
+            };
+            let clean = run(own, 0.);
+            assert_eq!(clean, run(other, 1.));
+            let changed = run(own, 1.);
+            for ch in 0..2 {
+                assert!(
+                    clean[ch]
+                        .iter()
+                        .zip(&changed[ch])
+                        .any(|(a, b)| (a - b).abs() > 0.01)
+                );
+            }
+            if double == 0. {
+                assert_eq!(changed[0], changed[1]);
+            }
+        }
+    }
+}
+
+#[test]
+fn output_cuts_filter_the_blend_and_leave_dry_bypass_alone() {
+    let x = riff(6400);
+    let cuts = [("outLowCut", 400.), ("outHighCut", 2200.)];
+    let a = render(&x, &[cuts[0], cuts[1], ("blend", 0.)]);
+    let b = render(&x, &[cuts[0], cuts[1], ("blend", 100.)]);
+    let mix = render(&x, &cuts);
+    for i in 0..x.len() {
+        assert!((mix[i] - 0.5 * (a[i] + b[i])).abs() < 1e-6);
+    }
+    for cut in cuts {
+        assert!(rms(&mix) < rms(&render(&x, &[cut])));
+    }
+    assert_eq!(x, render(&x, &[cuts[0], cuts[1], ("bypass", 1.)]));
+}
+
+#[test]
 fn bypass_is_dry_and_output_trim_is_linear_after_the_amps() {
     let x = riff(2048);
     assert_eq!(

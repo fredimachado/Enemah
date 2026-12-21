@@ -1,7 +1,10 @@
 mod controller;
 mod double;
+mod eq;
 mod filters;
+mod input_eq;
 mod network;
+mod one_pole;
 mod power;
 mod preamp;
 mod processor;

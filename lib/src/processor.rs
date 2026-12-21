@@ -1,11 +1,14 @@
 use crate::double::SecondTake;
+use crate::eq::{EqControls, OutputCuts};
 use crate::filters::{Filter, Shape::*, approach, cascade};
+use crate::input_eq::InputEq;
 use crate::power::Power;
 use crate::preamp::{Marshall, Mode, Panel, Recto, log_pot};
 use soundor::prelude::*;
 
 #[derive(Default, Copy, Clone)]
 struct Controls {
+    eq: [EqControls; 2],
     heads: [Panel; 2],
     inactive: Panel,
     fade: [f64; 2],
@@ -79,6 +82,7 @@ impl Controls {
             (false, false) => (0., 0.),
         };
         Self {
+            eq: EqControls::read(p),
             heads: [a, b],
             inactive,
             fade: [1.; 2],
@@ -232,6 +236,7 @@ impl Branch {
 
 #[derive(Default)]
 struct Rig {
+    inputs: [InputEq; 2],
     heads: [Branch; 2],
     recto: Recto,
     jcm: Marshall,
@@ -246,6 +251,9 @@ impl Rig {
     fn prepare(&mut self, rate: f32, c: &Controls) {
         self.factor = if rate < 64000. { 4 } else { 2 };
         let fs = rate * self.factor as f32;
+        for eq in &mut self.inputs {
+            eq.prepare(fs as f64);
+        }
         self.set = c.heads;
         self.inactive = c.inactive;
         self.recto.prepare(fs as f64, self.set[0], c.inactive);
@@ -263,6 +271,9 @@ impl Rig {
         self.reset();
     }
     fn reset(&mut self) {
+        for eq in &mut self.inputs {
+            eq.rest();
+        }
         self.recto.reset();
         self.jcm.reset();
         for f in &mut self.images {
@@ -275,6 +286,9 @@ impl Rig {
         self.phase = 0;
     }
     fn tick(&mut self, input: f32, c: &Controls) -> f64 {
+        for (eq, setting) in self.inputs.iter_mut().zip(&c.eq) {
+            eq.refresh(setting, self.phase == 0);
+        }
         let change_a = self.set[0].mode != c.heads[0].mode;
         let change_b = self.set[1].mode != c.heads[1].mode;
         if self.phase == 0 || change_a || change_b {
@@ -310,8 +324,9 @@ impl Rig {
         let mut out = [0f32; 2];
         for k in 1..=self.factor {
             let x = 1.5 * cascade(&mut self.images, self.prev + k as f32 * step) as f64;
-            let a = self.recto.tick(x);
-            let b = (self.jcm.tick(x) * c.jcm_send).clamp(-13., 13.);
+            let a = self.recto.tick(self.inputs[0].process(x, &c.eq[0]));
+            let b =
+                (self.jcm.tick(self.inputs[1].process(x, &c.eq[1])) * c.jcm_send).clamp(-13., 13.);
             for (i, drive) in [a, b].into_iter().enumerate() {
                 let h = &mut self.heads[i];
                 let y = h.power.tick(drive);
@@ -345,6 +360,7 @@ impl Rig {
 
 #[derive(Default)]
 pub struct PluginProcessor {
+    cuts: OutputCuts,
     rigs: [Rig; 2],
     // Centish generates the second DI before either nonlinear stage.
     extra: SecondTake,
@@ -397,12 +413,16 @@ impl PluginProcessor {
         let output = |wet: f64, dry: f32| {
             ((wet * c.output).clamp(-1., 1.) * (1. - c.dry) + dry as f64 * c.dry) as f32
         };
-        [output(a, left), output(b, right)]
+        [
+            output(self.cuts.tick(0, a), left),
+            output(self.cuts.tick(1, b), right),
+        ]
     }
 }
 
 impl Processor for PluginProcessor {
     fn prepare(&mut self, ctx: &PrepareContext) {
+        self.cuts.prepare(ctx.sample_rate);
         self.stereo = ctx.layout.main_input_channels() == 2;
         self.controls = Controls::read(ctx.params);
         self.smooth = approach(ctx.sample_rate as f32, 0.005) as f64;
@@ -417,6 +437,7 @@ impl Processor for PluginProcessor {
         self.reset();
     }
     fn reset(&mut self) {
+        self.cuts.reset();
         self.first = true;
         self.extra.reset(self.spread);
         self.second.reset();
@@ -432,6 +453,10 @@ impl Processor for PluginProcessor {
         };
         let mut r = channels.next();
         let target = Controls::read(ctx.params);
+        let cuts = [
+            ctx.params.out_low_cut.into(),
+            ctx.params.out_high_cut.into(),
+        ];
         let double = f32::from(ctx.params.double);
         let spread = ctx.params.spread / 1000.;
         let clean = |x: f32| {
@@ -442,6 +467,7 @@ impl Processor for PluginProcessor {
             }
         };
         for (i, left) in l.iter_mut().enumerate() {
+            self.cuts.update(cuts, self.routing_smooth, self.first);
             if self.first {
                 self.controls = target;
                 self.double = double;
@@ -450,6 +476,9 @@ impl Processor for PluginProcessor {
                 self.first = false;
             } else {
                 self.controls.smooth(&target, self.smooth);
+                for (current, goal) in self.controls.eq.iter_mut().zip(&target.eq) {
+                    current.slide(goal, self.routing_smooth);
+                }
                 let step = |v: f32, t: f32| {
                     let next = v + self.routing_smooth * (t - v);
                     // At high rates a step can round back to v before

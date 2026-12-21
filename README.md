@@ -24,6 +24,14 @@ The two heads run together with one active channel each. The [circuit notes](doc
 - **Spread** controls the average timing difference from 3 to 20 ms. Start at 6 ms or try 13 ms for a wider image. Double starts off. Default, Enemah and Enemah Smooth preserve Double and Spread. On a stereo input, Double uses the average of the two inputs. Turning it off restores independent left and right processing. With only one output, Double folds down both takes.
 - Drag a knob vertically, use the arrow keys to adjust it, or press Home on a focused knob to recall its default.
 
+### EQ
+
+Select **A / Recto** or **B / JCM** at the bottom and turn on **Input EQ** for that head. The selector changes which curve you edit. Both EQs can run at once, even on a single mono guitar with Double off. With Double on, each take uses the same two settings with independent filter histories. **A → B** and **B → A** copy all input EQ settings, including the on/off switch.
+
+Choose Peaking, Low Shelf or High Shelf. Drag the graph marker to set frequency and gain, and scroll over it to adjust Q. The faint curve shows the other head. Low Cut, High Cut and Definition also act before distortion. Positive Definition tilts the guitar toward the highs around a 1 kHz pivot.
+
+The **Output** section on the far right filters the combined sound on both channels. Low Cut removes lows below the selected frequency (20 Hz to 1 kHz), and High Cut rolls off highs (1 to 20 kHz). Both use 6 dB/octave slopes. Press Home on either knob to turn that cut off. All factory presets start with the input EQs and output cuts off.
+
 For a sharper JCM attack, solo B with the UK cabinet on. The Channel B starting settings are Lead Gain 8.5 out of 20, Bass 5.5, Middle 7, Treble 6.5, Presence 6.5 and Volume B 5. If a saved session recalls an older sound, press Home on each of those six knobs to audition the new defaults. All remaining controls keep their host parameter IDs. New sessions default to Red Modern and Channel B.
 
 The [recording research and listening plan](docs/enema-tones.md) separates evidence from the sessions and later rig descriptions.

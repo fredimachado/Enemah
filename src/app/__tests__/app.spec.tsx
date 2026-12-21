@@ -3,16 +3,45 @@ import { parameters as p } from 'soundor:parameters';
 import { history } from 'soundor:history';
 import { expect, test } from 'vitest';
 import { App } from '../app';
+import { ampInputs } from '../amp-inputs';
 
 const dial = (name: string) => screen.getByRole('adjustable', { name, exact: true });
 const button = (name: string) => screen.getByRole('togglebutton', { name, exact: true });
 
 test('every host parameter has a named control', async () => {
   await render(<App />);
-  for (const param of Object.values(p)) {
-    const control = typeof param.get() === 'boolean' ? button : dial;
-    expect(control(param.info.label)).toBeDefined();
+  const user = userEvent.setup();
+  const jcmPanel = new Set<string>(Object.values(ampInputs.jcm).map(param => param.id));
+  for (const jcm of [false, true]) {
+    if (jcm) await user.click(screen.getByRole('radio', { name: 'B / JCM' }));
+    for (const param of Object.values(p)) {
+      if (jcmPanel.has(param.id) !== jcm) continue;
+      const role = ({boolean: 'togglebutton', choice: 'radiogroup', float32: 'adjustable'} as const)[param.info.type];
+      expect(screen.getByRole(role, { name: param.info.label, exact: true })).toBeDefined();
+    }
   }
+});
+
+test('both input EQs are editable without Double and copy in either direction', async () => {
+  await render(<App />);
+  const user = userEvent.setup();
+  await user.click(button('Rectifier Input EQ'));
+  await user.click(screen.getByRole('radio', { name: 'Low Shelf' }));
+  await user.wheel(dial('Rectifier Input EQ band'), {deltaY: -10});
+  expect(p.rectoInEqQ.get()).toBeGreaterThan(p.jcmInEqQ.get());
+  await user.click(screen.getByRole('button', { name: 'Copy EQ A to B' }));
+  await user.click(screen.getByRole('radio', { name: 'B / JCM' }));
+  expect(p.jcmInEq.get()).toBe(true);
+  expect(p.jcmInEqQ.get()).toBe(p.rectoInEqQ.get());
+  expect(p.jcmInEqType.get()).toBe('lowShelf');
+  await user.click(screen.getByRole('radio', { name: 'High Shelf' }));
+  expect(p.rectoInEqType.get()).toBe('lowShelf');
+  expect(p.jcmInEqType.get()).toBe('highShelf');
+  await user.click(screen.getByRole('button', { name: 'Copy EQ B to A' }));
+  expect(p.rectoInEqType.get()).toBe('highShelf');
+  expect(p.double.get()).toBe(false);
+  expect(p.outLowCut.format()).toBe('Off');
+  expect(p.outHighCut.format()).toBe('Off');
 });
 
 test('solo ignores the blend and switching back restores the mix', async () => {
