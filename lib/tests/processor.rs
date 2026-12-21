@@ -234,3 +234,54 @@ fn channel_controls_are_routed_before_the_cabinets() {
         )
     );
 }
+
+#[test]
+fn enemah_cabs_switch_independently_and_sum_in_mono() {
+    let x = riff(2048);
+    for (blend, voice, other, cab) in [
+        (0., "rectoEnemah", "jcmEnemah", "rectoCab"),
+        (100., "jcmEnemah", "rectoEnemah", "jcmCab"),
+    ] {
+        let stock = render(&x, &[("blend", blend)]);
+        assert_eq!(stock, render(&x, &[("blend", blend), (other, 1.)]));
+        let matched = render(&x, &[("blend", blend), (voice, 1.)]);
+        assert!(
+            matched
+                .iter()
+                .zip(&stock)
+                .any(|(a, b)| (a - b).abs() > 0.01)
+        );
+        assert_eq!(
+            render(&x, &[("blend", blend), (cab, 0.)]),
+            render(&x, &[("blend", blend), (cab, 0.), (voice, 1.)])
+        );
+    }
+    for rate in [44100., 48000., 96000., 192000.] {
+        let make = |blend, block| {
+            TestProcessor::<PluginProcessor>::new()
+                .named_layout("guitar")
+                .sample_rate(rate)
+                .block_size(block)
+                .parameter("rectoEnemah", 1.)
+                .parameter("jcmEnemah", 1.)
+                .parameter("rectoGain", 9.)
+                .parameter("jcmChannelA", 1.)
+                .parameter("jcmGainA", 10.)
+                .parameter("jcmVolumeA", 4.)
+                .parameter("blend", blend)
+                .build()
+        };
+        let mut p = make(40., 127);
+        let y = p.process(&[&x]);
+        assert_eq!(y[0], y[1]);
+        assert_eq!(y, make(40., 1).process(&[&x]));
+        let a = make(0., 512).process(&[&x]);
+        let b = make(100., 512).process(&[&x]);
+        assert!(rms(&y[0]) > 0.005);
+        for i in 0..x.len() {
+            assert!((y[0][i] - 0.6 * a[0][i] - 0.4 * b[0][i]).abs() < 1e-6);
+        }
+        p.reset();
+        assert_eq!(y, p.process(&[&x]));
+    }
+}

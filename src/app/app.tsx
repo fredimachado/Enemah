@@ -1,6 +1,7 @@
-import { Knob, LevelMeter, ResizeGrip, Slider, Toggle } from '@soundor/components';
+import { Button, DropdownMenu, Menu, Knob, LevelMeter, ResizeGrip, Slider, Toggle } from '@soundor/components';
 import { ThemeProvider } from '@soundor/components/theme';
-import { Image, StyleSheet, Text, View, useNativeStream, useParameter } from '@soundor/react';
+import { Image, StyleSheet, Text, View, useNativeStream, useParameter, usePresetSelection } from '@soundor/react';
+import { presets } from 'soundor:presets';
 import { streams } from 'soundor:native';
 import { parameters as p } from 'soundor:parameters';
 import logo from '../../assets/logo.svg';
@@ -81,6 +82,7 @@ function Head({ recto }: { recto: boolean }) {
   const cab = recto ? p.rectoCab : p.jcmCab;
   const active = useParameter(on);
   const cabOn = useParameter(cab);
+  const voice = recto ? p.rectoEnemah : p.jcmEnemah;
   const orange = useParameter(p.rectoOrange);
   const clean = useParameter(p.orangeClean);
   const channelA = useParameter(p.jcmChannelA);
@@ -124,7 +126,8 @@ function Head({ recto }: { recto: boolean }) {
       </ThemeProvider>
       <View style={s.cab}>
         <Image source={cabinet} style={{ width: 65, height: 58, opacity: cabOn ? 1 : 0.38 }} />
-        <Text style={s.speaker}>{recto ? 'OS  4×12' : 'UK  4×12'}</Text>
+        <Toggle parameter={voice} label="ENEMAH" offLabel={recto ? 'OS 4×12' : 'UK 4×12'}
+          accessibilityLabel={voice.info.label} style={s.switch} color={accent} />
         <Toggle parameter={cab} label="CAB ON" offLabel="CAB OFF" accessibilityLabel={cab.info.label}
           style={s.switch} color={accent} />
       </View>
@@ -137,8 +140,8 @@ function Meter({ input }: { input: boolean }) {
   return (
     <View style={s.meter}>
       <Text style={s.caption}>{input ? 'IN' : 'OUT'}</Text>
-      <LevelMeter label={input ? 'Input peak' : 'Output peak'} value={level} length={255}
-        orientation="horizontal" size="lg" max={0} fallRate={0} styles={{ label: {color: '#bdc2c7', fontSize: 11} }} ticks={[-60,-36,-24,-12,-6,0]} />
+      <LevelMeter label={input ? 'Input peak' : 'Output peak'} value={level} length={204}
+        orientation="horizontal" size="lg" max={0} fallRate={0} styles={{ label: {color: '#bdc2c7', fontSize: 11} }} ticks={[-60,-36,-24,-12,0]} />
     </View>
   );
 }
@@ -169,12 +172,34 @@ function Mix() {
   );
 }
 
+function PresetMenu() {
+  const { name, modified, selected } = usePresetSelection(presets);
+  return (
+    <DropdownMenu>
+      <DropdownMenu.Trigger>
+        <Button accessibilityLabel="Amp preset" styles={{ root: { width: 152 } }}>
+          <Text style={s.caption}>{name ?? 'Default'}{modified ? ' *' : ''}   ▾</Text>
+        </Button>
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Content accessibilityLabel="Factory presets" styles={{ root: { minWidth: 152 } }}>
+        {presets.list().filter(item => item.ref.source === 'factory').map(item => (
+          <Menu.Item key={item.ref.id} checked={selected?.source === 'factory' && selected.id === item.ref.id}
+            onPress={() => presets.load(item.ref, { history: { label: `Load ${item.name}` } })}>
+            {item.name}
+          </Menu.Item>
+        ))}
+      </DropdownMenu.Content>
+    </DropdownMenu>
+  );
+}
+
 export function App() {
   return (
     <ThemeProvider theme={dark}>
       <View style={s.root}>
         <View style={s.header}>
-          <Image source={logo} style={{width: 200, height: 38}} />
+          <Image source={logo} style={{width: 177, height: 35}} />
+          <PresetMenu />
           <Meter input /><Meter input={false} />
           <Toggle parameter={p.bypass} color="coral" style={s.switch} />
         </View>
@@ -211,7 +236,6 @@ const s = StyleSheet.create({
     fontWeight: 'bold', color: '#211e18'},
   controls: {width: 712, flexDirection: 'row', justifyContent: 'space-evenly', alignItems: 'center'},
   cab: {width: 145, alignItems: 'center', gap: 10},
-  speaker: {fontSize: 13, color: '#171a1f', fontWeight: 'bold', letterSpacing: 1.3},
   mix: {height: 104, backgroundColor: '#20252a', borderRadius: 5, flexDirection: 'row',
     alignItems: 'center', justifyContent: 'space-evenly'},
   rule: {height: 54, width: 1, backgroundColor: '#494f54'},

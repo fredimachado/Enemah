@@ -22,6 +22,8 @@ fn allocation_free_during_processing_automation_and_reset() {
                 ("jcmGainA", 10.),
             ],
             [("rectoOrange", 0.), ("jcmChannelA", 0.), ("jcmVolumeA", 0.)],
+            [("rectoEnemah", 1.), ("jcmEnemah", 1.), ("jcmChannelA", 1.)],
+            [("rectoEnemah", 0.), ("jcmEnemah", 0.), ("jcmChannelA", 0.)],
             [("jcmCab", 0.), ("rectoCab", 0.), ("invert", 1.)],
             [("rectoOn", 0.), ("jcmOn", 0.), ("bypass", 1.)],
         ] {

@@ -17,3 +17,20 @@ test('automation reaches the editor and keyboard reset reaches the host', async 
   await expect(gain).toHaveFocus();
   await expect(gain).toHaveValueText('8.5');
 });
+
+test('Enemah loads both matched cabs and restores the factory rig', async () => {
+  const plugin = await launchPlugin();
+  const choose = async (name: string) => {
+    await plugin.getByRole('button', { name: 'Amp preset', exact: true }).click();
+    await plugin.getByRole('menuitem', { name, exact: true }).click();
+  };
+  await choose('Enemah');
+  for (const label of ['Rectifier Enemah cab', 'JCM Enemah cab', 'JCM Channel A']) {
+    await expect(plugin.parameter(label)).toHaveNormalizedValue(1);
+  }
+  await expect(plugin.getByRole('adjustable', { name: 'Blend' })).toHaveValueText('40.0 %');
+  await choose('Default');
+  for (const label of ['Rectifier Enemah cab', 'JCM Enemah cab', 'JCM Channel A']) {
+    await expect(plugin.parameter(label)).toHaveNormalizedValue(0);
+  }
+});

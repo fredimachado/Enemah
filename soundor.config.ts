@@ -29,10 +29,17 @@ export default defineSoundorConfig({
     minWidth: 880, minHeight: 576, maxWidth: 1650, maxHeight: 1080 },
   runtimes: [vst3Runtime(), webRuntime()],
   native: { streams: { inputPeak: { type: 'float32' }, outputPeak: { type: 'float32' } } },
+  presets: [
+    { id: 'default', name: 'Default', parameters: {} },
+    { id: 'enemah', name: 'Enemah', parameters: {
+      rectoGain: 9, jcmChannelA: true, jcmGainA: 10, jcmVolumeA: 4, blend: 40,
+      rectoEnemah: true, jcmEnemah: true,
+    } },
+  ],
   schema: {
     version: 1,
     parameters: {
-      input: knob('Input', 0, -24, 24, 'dB'),
+      input: { ...knob('Input', 0, -24, 24, 'dB'), preset: false },
       rectoOn: toggle('Rectifier'),
       rectoGain: knob('Rectifier Gain', 5.8),
       rectoBass: knob('Rectifier Bass', 4),
@@ -51,7 +58,7 @@ export default defineSoundorConfig({
       jcmCab: toggle('JCM Cab'),
       invert: toggle('Invert JCM', false),
       blend: knob('Blend', 50, 0, 100, '%'),
-      output: knob('Output', 0, -36, 12, 'dB'),
+      output: { ...knob('Output', 0, -36, 12, 'dB'), preset: false },
       bypass: {...toggle('Bypass', false), role: 'bypass'},
       rectoOrange: toggle('Rectifier Orange channel', false),
       orangeClean: toggle('Orange Clean mode', false),
@@ -64,6 +71,8 @@ export default defineSoundorConfig({
       jcmChannelA: toggle('JCM Channel A', false),
       jcmVolumeA: knob('JCM Volume A', 5),
       jcmGainA: knob('JCM Gain A', 5),
+      rectoEnemah: toggle('Rectifier Enemah cab', false),
+      jcmEnemah: toggle('JCM Enemah cab', false),
     },
   },
 });

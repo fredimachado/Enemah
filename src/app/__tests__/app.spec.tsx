@@ -32,6 +32,8 @@ test('solo ignores the blend and switching back restores the mix', async () => {
 test('keyboard editing, reset and cabinet switches are independent', async () => {
   await render(<App />);
   const user = userEvent.setup();
+  await user.tab();
+  expect(screen.getByRole('button', { name: 'Amp preset' })).toHaveFocus();
   // Each meter exposes its clip reset button before the bypass switch.
   await user.tab();
   await user.tab();
@@ -76,4 +78,38 @@ test('the channel switches recall the independent gain knobs', async () => {
   await user.click(button('JCM Channel A'));
   expect(p.rectoGain.get()).toBe(red);
   expect(p.jcmGain.get()).toBe(lead);
+});
+
+test('Enemah recalls the mono match without changing interface levels', async () => {
+  await render(<App />);
+  const user = userEvent.setup();
+  const load = async (name: string) => {
+    await user.click(screen.getByRole('button', { name: 'Amp preset' }));
+    await user.click(screen.getByRole('menuitem', { name, exact: true }));
+  };
+  p.input.set(-2);
+  p.output.set(-8);
+  expect(p.rectoEnemah.get()).toBe(false);
+  expect(p.jcmEnemah.get()).toBe(false);
+  await user.click(button('Rectifier Enemah cab'));
+  expect(p.rectoEnemah.get()).toBe(true);
+  expect(p.jcmEnemah.get()).toBe(false);
+  await user.click(button('Rectifier Cab'));
+  expect(p.rectoEnemah.get()).toBe(true);
+  expect(p.rectoCab.get()).toBe(false);
+  await load('Enemah');
+  expect(p.rectoCab.get() && p.jcmCab.get()).toBe(true);
+  expect(p.rectoEnemah.get() && p.jcmEnemah.get()).toBe(true);
+  expect(p.rectoOrange.get()).toBe(false);
+  expect(p.rectoGain.get()).toBe(9);
+  expect(p.jcmChannelA.get()).toBe(true);
+  expect(p.jcmGainA.get()).toBe(10);
+  expect(p.jcmVolumeA.get()).toBe(4);
+  expect(p.blend.get()).toBe(40);
+  expect(p.input.get()).toBe(-2);
+  expect(p.output.get()).toBe(-8);
+  await load('Default');
+  expect(p.rectoEnemah.get() || p.jcmEnemah.get()).toBe(false);
+  expect(p.jcmChannelA.get()).toBe(false);
+  expect(p.output.get()).toBe(-8);
 });

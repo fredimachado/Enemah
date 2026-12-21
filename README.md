@@ -10,18 +10,20 @@ Enemah runs one guitar through two high-gain heads in parallel. Each head has it
 
 **B** is the Marshall JCM900 4100 model with a 5881 power section. Click **Channel B** to select **Channel A**. Channel A uses Gain A and Volume A. Channel B uses Lead Gain (0–20) and Volume B. Both channels share Presence, Bass, Middle and Treble.
 
-The two heads run together with one active channel each. The [circuit notes](docs/circuits.md) list the reference revisions, stage checks and remaining estimates. The Triple uses an extrapolation from a two-channel Dual drawing and the Triple parts list. Both cabinets use temporary filter curves. The amp names identify the design references. No manufacturer endorsement is implied.
+The two heads run together with one active channel each. The [circuit notes](docs/circuits.md) list the reference revisions, stage checks and remaining estimates. The Triple uses an extrapolation from a two-channel Dual drawing and the Triple parts list. Each head has a stock 4×12 and an optional Enemah cabinet. The amp names identify the design references. No manufacturer endorsement is implied.
 
 - **Input** sets the drive into both heads. Start at 0 dB. The active Rectifier **Master** and JCM **Volume** drive their respective phase inverters and output tubes. Use **Output** to adjust the final listening level.
 - **Blend** runs from A on the left to B on the right. Start at 50% with Red Master at 3.5 and JCM Volume B at 5. Try **Invert JCM** if the two paths cancel when mixed.
 - **Amp On** switches each branch in or out. With one amp on, it plays at full mix weight. With both off, the output is silent. **Bypass** returns the dry guitar.
+- Select **Enemah** in the header to load the [mono tone match](docs/cabinets.md). It blends 60% Red Modern and 40% JCM Channel A. Input and Output stay at your current levels. The comparison used 0 dB for each.
+- Click **OS 4×12** or **UK 4×12** to toggle just that cabinet between its stock curve and **Enemah**. Choose **Default** in the header to restore the original amp and cabinet settings.
 - **Cab On** switches just that speaker curve. Turn both off for a shared downstream IR loader. Turn down your monitors before auditioning the raw heads.
 - For a single instrument, use mono input. A mono-to-stereo track duplicates the mix. Stereo tracks process left and right independently.
 - Drag a knob vertically, use the arrow keys to adjust it, or press Home on a focused knob to recall its default.
 
 For a sharper JCM attack, solo B with the UK cabinet on. The Channel B starting settings are Lead Gain 8.5 out of 20, Bass 5.5, Middle 7, Treble 6.5, Presence 6.5 and Volume B 5. If a saved session recalls an older sound, press Home on each of those six knobs to audition the new defaults. The original host parameter IDs are preserved. New sessions default to Red Modern and Channel B.
 
-For the first album comparison, try Red Modern with JCM Channel A and Gain A at 10. The [recording research and listening plan](docs/enema-tones.md) separates evidence from the sessions and later rig descriptions.
+The [recording research and listening plan](docs/enema-tones.md) separates evidence from the sessions and later rig descriptions.
 
 ## Build from source
 

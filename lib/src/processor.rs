@@ -10,6 +10,7 @@ struct Controls {
     fade: [f64; 2],
     jcm_send: f64,
     cabs: [f64; 2],
+    enemah: [f64; 2],
     mix: [f64; 2],
     input: f64,
     output: f64,
@@ -82,6 +83,7 @@ impl Controls {
             fade: [1.; 2],
             jcm_send: log_pot(b.master),
             cabs: [p.recto_cab.into(), p.jcm_cab.into()],
+            enemah: [p.recto_enemah.into(), p.jcm_enemah.into()],
             mix: [left, if p.invert { -right } else { right }],
             input: db(p.input),
             output: db(p.output),
@@ -112,6 +114,7 @@ impl Controls {
         for i in 0..2 {
             slide(&mut self.mix[i], target.mix[i]);
             slide(&mut self.cabs[i], target.cabs[i]);
+            slide(&mut self.enemah[i], target.enemah[i]);
 
             let (p, q) = (&mut self.heads[i], target.heads[i]);
             // Fade just this head to zero before rerouting its switches.
@@ -146,6 +149,8 @@ struct Branch {
     power: Power,
     decimate: [Filter; 4],
     cabinet: Vec<Filter>,
+    matched: [Filter; 19],
+    matched_gain: f32,
 }
 impl Branch {
     fn prepare(&mut self, rate: f32, fast: f32, recto: bool, band: [Filter; 4]) {
@@ -153,6 +158,34 @@ impl Branch {
         self.decimate = band;
         // Allocate each cabinet's sections once, outside the audio callback.
         let section = |hz, q, shape| Filter::new(rate, hz, q, shape);
+        // Two jointly fitted minimum-phase responses. The same
+        // frequency grid lets us control their phase interaction in mono.
+        // Hz, Q, Rectifier dB, JCM dB. See docs/cabinets.md.
+        const BANDS: [(f64, f64, f64, f64); 17] = [
+            (78., 3.5, -10.34, -1.79),
+            (120., 2.1, 7.36, 7.70),
+            (202., 1.7, -8.18, -8.34),
+            (270., 1.55, -4.71, -4.25),
+            (373., 2.1, -5.97, -5.64),
+            (540., 2.2, -2.42, -3.87),
+            (740., 2.45, 2.14, 0.75),
+            (975., 3., -5.16, -5.79),
+            (1230., 3.8, -1.77, -2.22),
+            (1590., 4.1, -1.00, 0.02),
+            (1950., 3.9, -4.16, -2.99),
+            (2370., 3.8, 3.18, 3.93),
+            (2900., 3.5, -2.73, 0.93),
+            (3720., 3.3, 4.82, -0.14),
+            (4640., 3.3, 8.03, 8.30),
+            (6160., 2.65, -5.19, -3.85),
+            (7900., 1.25, -4.97, -7.99),
+        ];
+        self.matched[0] = section(95., 0.76, High);
+        self.matched[1] = section(4000., 0.76, Low);
+        for (filter, (hz, q, a, b)) in self.matched[2..].iter_mut().zip(BANDS) {
+            *filter = section(hz, q, Bell(if recto { a } else { b }));
+        }
+        self.matched_gain = db(if recto { -0.24 } else { 1.57 }) as f32;
         self.cabinet = if recto {
             vec![
                 section(72., 0.8, High),
@@ -185,7 +218,12 @@ impl Branch {
     }
     fn reset(&mut self) {
         self.power.reset();
-        for f in self.decimate.iter_mut().chain(&mut self.cabinet) {
+        for f in self
+            .decimate
+            .iter_mut()
+            .chain(&mut self.cabinet)
+            .chain(&mut self.matched)
+        {
             f.clear();
         }
     }
@@ -289,7 +327,11 @@ impl Rig {
         self.prev = input;
         let mut mix = 0.;
         for (i, y) in out.into_iter().enumerate() {
-            let speaker = cascade(&mut self.heads[i].cabinet, y);
+            // Keep both filters warm through bypass and automation.
+            let h = &mut self.heads[i];
+            let stock = cascade(&mut h.cabinet, y);
+            let matched = cascade(&mut h.matched, y) * h.matched_gain;
+            let speaker = stock + c.enemah[i] as f32 * (matched - stock);
             mix += c.fade[i] * c.mix[i] * (y as f64 + c.cabs[i] * (speaker - y) as f64);
         }
         let wet = (mix * c.output * 0.32).clamp(-1., 1.);
@@ -402,6 +444,38 @@ mod tests {
             assert!(gain(3380.) > dip + 1.5);
             assert!(gain(860.) > gain(350.) + 2.);
             assert!(gain(6800.) < -12.);
+        }
+    }
+
+    #[test]
+    fn enemah_resonance_midrange_and_rolloff_survive_rate_changes() {
+        for rate in [44100., 48000., 96000., 192000.] {
+            for recto in [true, false] {
+                let mut branch = Branch::default();
+                branch.prepare(rate, rate * 2., recto, [Filter::default(); 4]);
+                let mut gain = |hz: f64| {
+                    branch.reset();
+                    let frames = rate as usize / 10;
+                    let mut power = 0.;
+                    for i in 0..2 * frames {
+                        let x = (TAU * hz * i as f64 / rate as f64).sin() as f32;
+                        let y = cascade(&mut branch.matched, x) * branch.matched_gain;
+                        if i >= frames {
+                            power += f64::from(y).powi(2);
+                        }
+                    }
+                    10. * (2. * power / frames as f64).log10()
+                };
+                assert!(gain(120.) > gain(250.) + 10.);
+                assert!(gain(740.) > gain(990.) + 2.);
+                let edge = gain(2900.) - gain(3720.);
+                if recto {
+                    assert!(edge < -3.);
+                } else {
+                    assert!(edge > 1.);
+                }
+                assert!(gain(8000.) < -15.);
+            }
         }
     }
 }
