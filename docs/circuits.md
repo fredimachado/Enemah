@@ -1,6 +1,6 @@
 # Circuit notes
 
-Both heads run dry from input to speaker. There is no spring tank, reverb send or return, delay or room processing. The model covers the two stock channels of each head, with the Rectifier in its normal channel assignment. Channel cloning, selectable rectification, external effects connections, half-power switches and recording outputs are outside this model.
+Both heads run dry from input to speaker. There is no spring tank, reverb send or return, room processing or delay effect in either head. The model covers the two stock channels of each head, with the Rectifier in its normal channel assignment. Channel cloning, selectable rectification, external effects connections, half-power switches and recording outputs are outside this model.
 
 ## A · Triple Rectifier
 
@@ -130,7 +130,13 @@ These are reduced models. Tube curves, bias-current fits, op-amp clipping, paras
 
 The [Centish baseline](https://github.com/fredimachado/Centish/tree/2835b21fd231a5a3b1f70fae200b2e996fd71022/lib) supplies the adapted 12AX7 load-line solver, RC network solver, biquads and offline renderer. Networks use trapezoidal capacitor histories and retain charge as knobs move. The small capacitor between Mesa inverter plates uses backward Euler to damp a capacitor loop. Channel switches fade and reset only the affected head. The [Koren model](https://www.normankoren.com/Audio/Tubemodspice_article.html) motivates the triode curve. The simple speaker sections use [RBJ biquads](https://www.w3.org/TR/audio-eq-cookbook/).
 
-The shared input is calibrated at 1.5 V peak per full-scale sample. Nonlinear stages run at 4× below 64 kHz and 2× above or at that rate. Controls smooth over a 5 ms time constant, with component updates every 16 frames. Each cabinet runs after decimation. IC5a supplies the inversion that previously required a sign change at B's output. B has a fixed 2× level calibration after the feedback takeoff to keep the default blend balanced. Invert JCM flips it. The output is a linear crossfade with common trim and a full-scale safety clamp.
+The shared input is calibrated at 1.5 V peak per full-scale sample. Nonlinear stages run at 4× below 64 kHz and 2× above or at that rate. Controls smooth over a 5 ms time constant, with component updates every 16 frames. Each cabinet runs after decimation. IC5a supplies the inversion that previously required a sign change at B's output. B has a fixed 2× level calibration after the feedback takeoff to keep the default blend balanced. Invert JCM flips it. Each take has its own linear amp blend and optional Pick Dynamics stage. Output trim and a full-scale safety clamp follow the routing.
+
+### Double
+
+The optional second performance uses [Centish’s SecondTake](https://github.com/fredimachado/Centish/blob/a71cebde8d104ffa862571ebd7946b9c34f54d40/lib/src/double.rs) before distortion. It varies the timing and level and passes the delayed instrument through two all-pass filters at 193 Hz and 1,360 Hz. The delay drifts from 9/13 to 17/13 of Spread. At 13 ms it moves between 9 and 17 ms. The direct path has no added delay. Each performance gets its own preamps, power stages, cabinet filters and pick detector. The two rigs share the settings. With Double off the second rig sleeps while the timing buffer stays current.
+
+For a guitar input, switching on Double leaves the left output intact and crossfades the right output to the second take at equal power. Stereo inputs retain independent channels when off and feed the average into both performances when on. A mono output sums the two takes with a factor of 1/√2 when fully enabled. Bypass always returns the original input. Timing variation can change the tone when the channels are summed, so check the mono fold-down too.
 
 The optional [Enemah voicings](cabinets.md) run in separate networks. The following describes the stock cabinets. A uses a 95 Hz resonance and 5.15 kHz roll-off. B takes the [Marshall 1960AX](https://www.marshall.com/us/en/product/1960ax-4x12-angled-cabinet) as its reference. The UK curve approximates the broad midrange, two peaks around 2.3 and 3.4 kHz and steep treble fall on [Celestion's G12M Greenback response plot](https://celestion.com/product-brochure-pdf.php?id=899). The 110 Hz enclosure resonance and 4.91 kHz low-pass are voicing choices. The published plot is for an 8 Ω driver. The model does not capture the complete cabinet, microphone or room.
 

@@ -1,3 +1,4 @@
+use crate::double::SecondTake;
 use crate::dynamics::Dynamics;
 use crate::filters::{Filter, Shape::*, approach, cascade};
 use crate::power::Power;
@@ -280,7 +281,7 @@ impl Rig {
         self.prev = 0.;
         self.phase = 0;
     }
-    fn tick(&mut self, raw: f32, c: &Controls) -> f32 {
+    fn tick(&mut self, input: f32, c: &Controls) -> f64 {
         let change_a = self.set[0].mode != c.heads[0].mode;
         let change_b = self.set[1].mode != c.heads[1].mode;
         if self.phase == 0 || change_a || change_b {
@@ -312,7 +313,6 @@ impl Rig {
             }
         }
         self.phase = (self.phase + 1) % 16;
-        let input = raw * c.input as f32;
         let step = (input - self.prev) / self.factor as f32;
         let mut out = [0f32; 2];
         for k in 1..=self.factor {
@@ -342,18 +342,24 @@ impl Rig {
             mix += c.fade[i] * c.mix[i] * (y as f64 + c.cabs[i] * (speaker - y) as f64);
         }
         // Keep the detector following the player's touch even at zero.
-        let wet = (self.dynamics.tick(input, mix * 0.32, c.dynamics) * c.output).clamp(-1., 1.);
+        let wet = self.dynamics.tick(input, mix * 0.32, c.dynamics);
         if !wet.is_finite() {
             self.reset();
             return 0.;
         }
-        (wet * (1. - c.dry) + raw as f64 * c.dry) as f32
+        wet
     }
 }
 
 #[derive(Default)]
 pub struct PluginProcessor {
     rigs: [Rig; 2],
+    // Centish generates the second DI before either nonlinear stage.
+    extra: SecondTake,
+    second: Rig,
+    double: f32,
+    spread: f32,
+    routing_smooth: f32,
     stereo: bool,
     controls: Controls,
     first: bool,
@@ -362,12 +368,57 @@ pub struct PluginProcessor {
     decay: f32,
 }
 
+impl PluginProcessor {
+    fn frame(&mut self, left: f32, right: f32, stereo_out: bool) -> [f32; 2] {
+        let c = &self.controls;
+        let blend = self.double as f64;
+        let gain = c.input as f32;
+        let mono = 0.5 * (left + right) * gain;
+        // Preserve independent stereo processing at Double=0. With
+        // Double on, use Centish's mono source for both performances.
+        let direct = if self.stereo {
+            (1. - self.double) * (left * gain) + self.double * mono
+        } else {
+            mono
+        };
+        let one = self.rigs[0].tick(direct, c);
+        // Advance the ring even when the second rig sleeps. Reset a rig
+        // just once on the way to sleep so it can't replay stale charge.
+        let other = self.extra.tick(mono, self.spread);
+        let two = if self.double > 0. {
+            self.second.tick(other, c)
+        } else {
+            0.
+        };
+        let (a, b) = if stereo_out {
+            let plain = if self.stereo && self.double < 1. {
+                self.rigs[1].tick(right * gain, c)
+            } else {
+                one
+            };
+            let power = (1. - 2. * blend * (1. - blend)).sqrt();
+            (one, ((1. - blend) * plain + blend * two) / power)
+        } else {
+            let sum = (1. - blend) * one + blend * (one + two) * std::f64::consts::FRAC_1_SQRT_2;
+            (sum, sum)
+        };
+        let output = |wet: f64, dry: f32| {
+            ((wet * c.output).clamp(-1., 1.) * (1. - c.dry) + dry as f64 * c.dry) as f32
+        };
+        [output(a, left), output(b, right)]
+    }
+}
+
 impl Processor for PluginProcessor {
     fn prepare(&mut self, ctx: &PrepareContext) {
         self.stereo = ctx.layout.main_input_channels() == 2;
         self.controls = Controls::read(ctx.params);
         self.smooth = approach(ctx.sample_rate as f32, 0.005) as f64;
         self.decay = 1. - approach(ctx.sample_rate as f32, 0.16);
+        self.routing_smooth = approach(ctx.sample_rate as f32, 0.006);
+        self.spread = ctx.params.spread / 1000.;
+        self.extra.prepare(ctx.sample_rate as f32, self.spread);
+        self.second.prepare(ctx.sample_rate as f32, &self.controls);
         for rig in self.rigs.iter_mut().take(1 + self.stereo as usize) {
             rig.prepare(ctx.sample_rate as f32, &self.controls);
         }
@@ -375,6 +426,8 @@ impl Processor for PluginProcessor {
     }
     fn reset(&mut self) {
         self.first = true;
+        self.extra.reset(self.spread);
+        self.second.reset();
         self.peaks = [0.; 2];
         for rig in &mut self.rigs {
             rig.reset();
@@ -387,31 +440,58 @@ impl Processor for PluginProcessor {
         };
         let mut r = channels.next();
         let target = Controls::read(ctx.params);
+        let double = f32::from(ctx.params.double);
+        let spread = ctx.params.spread / 1000.;
+        let clean = |x: f32| {
+            if x.is_finite() {
+                x.clamp(-64., 64.)
+            } else {
+                0.
+            }
+        };
         for (i, left) in l.iter_mut().enumerate() {
             if self.first {
                 self.controls = target;
+                self.double = double;
+                self.spread = spread;
+                self.extra.reset(spread);
                 self.first = false;
             } else {
                 self.controls.smooth(&target, self.smooth);
+                let step = |v: f32, t: f32| {
+                    let next = v + self.routing_smooth * (t - v);
+                    // At high rates a step can round back to v before
+                    // reaching the threshold. Finish the fade in that case.
+                    if next == v || (t - v).abs() < 1e-5 {
+                        t
+                    } else {
+                        next
+                    }
+                };
+                self.spread = step(self.spread, spread);
+                let old = self.double;
+                self.double = step(old, double);
+                if self.double == 0. && old != 0. {
+                    self.second.reset();
+                }
+                if self.stereo && self.double == 1. && old != 1. {
+                    self.rigs[1].reset();
+                }
             }
             self.peaks = self.peaks.map(|v| (v * self.decay).max(1e-8));
-            let mut play = |side: usize, s: &mut f32| {
-                let x = if s.is_finite() {
-                    s.clamp(-64., 64.)
-                } else {
-                    0.
-                };
-                self.peaks[0] = self.peaks[0].max(x.abs() * self.controls.input as f32);
-                *s = self.rigs[side].tick(x, &self.controls);
-                self.peaks[1] = self.peaks[1].max(s.abs());
+            let dry_l = clean(*left);
+            let dry_r = if self.stereo {
+                r.as_ref().map_or(dry_l, |v| clean(v[i]))
+            } else {
+                dry_l
             };
-            play(0, left);
+            let [a, b] = self.frame(dry_l, dry_r, r.is_some());
+            self.peaks[0] =
+                self.peaks[0].max(dry_l.abs().max(dry_r.abs()) * self.controls.input as f32);
+            self.peaks[1] = self.peaks[1].max(a.abs().max(b.abs()));
+            *left = a;
             if let Some(right) = r.as_mut() {
-                if self.stereo {
-                    play(1, &mut right[i]);
-                } else {
-                    right[i] = *left;
-                }
+                right[i] = b;
             }
         }
         ctx.streams
@@ -427,6 +507,40 @@ impl Processor for PluginProcessor {
 mod tests {
     use super::*;
     use std::f64::consts::TAU;
+
+    #[test]
+    fn centish_second_take_drives_an_independent_complete_rig() {
+        use soundor::testing::TestProcessor;
+        for (rate, spread) in [(44100., 3.), (48000., 6.), (96000., 13.), (192000., 20.)] {
+            let make = |double, block| {
+                TestProcessor::<PluginProcessor>::new()
+                    .named_layout("guitar")
+                    .sample_rate(rate)
+                    .block_size(block)
+                    .parameter("double", double)
+                    .parameter("spread", spread)
+                    .parameter("rectoEnemah", 1.)
+                    .parameter("jcmEnemah", 1.)
+                    .parameter("pickDynamics", 100.)
+                    .parameter("jcmChannelA", 1.)
+                    .parameter("blend", 40.)
+                    .build()
+            };
+            let mut take = SecondTake::default();
+            let seconds = spread as f32 / 1000.;
+            take.prepare(rate as f32, seconds);
+            let input: Vec<_> = (0..6400).map(|i| 0.1 * (i as f32 * 0.07).sin()).collect();
+            let other: Vec<_> = input.iter().map(|x| take.tick(*x, seconds)).collect();
+            let mut p = make(1., 127);
+            let y = p.process(&[&input]);
+            assert_eq!(y[0], make(0., 512).process(&[&input])[0]);
+            assert_eq!(y[1], make(0., 512).process(&[&other])[0]);
+            assert_ne!(y[0], y[1]);
+            assert_eq!(y, make(1., 1).process(&[&input]));
+            p.reset();
+            assert_eq!(y, p.process(&[&input]));
+        }
+    }
 
     #[test]
     fn uk_cab_has_two_upper_mid_peaks_and_a_steep_top_end() {

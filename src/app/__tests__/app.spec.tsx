@@ -89,6 +89,10 @@ test('Enemah recalls the mono match without changing interface levels', async ()
   };
   p.input.set(-2);
   p.output.set(-8);
+  expect(p.double.get()).toBe(false);
+  expect(p.spread.get()).toBe(6);
+  await user.click(button('Double'));
+  p.spread.set(13);
   expect(p.rectoEnemah.get()).toBe(false);
   expect(p.jcmEnemah.get()).toBe(false);
   await user.click(button('Rectifier Enemah cab'));
@@ -107,10 +111,14 @@ test('Enemah recalls the mono match without changing interface levels', async ()
   expect(p.jcmVolumeA.get()).toBe(4);
   expect(p.blend.get()).toBe(40);
   expect(p.pickDynamics.get()).toBe(100);
+  expect(p.double.get()).toBe(true);
+  expect(p.spread.get()).toBe(13);
   expect(p.input.get()).toBe(-2);
   expect(p.output.get()).toBe(-8);
   await load('Default');
   expect(p.pickDynamics.get()).toBe(0);
+  expect(p.double.get()).toBe(true);
+  expect(p.spread.get()).toBe(13);
   expect(p.rectoEnemah.get() || p.jcmEnemah.get()).toBe(false);
   expect(p.jcmChannelA.get()).toBe(false);
   expect(p.output.get()).toBe(-8);

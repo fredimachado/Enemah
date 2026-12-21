@@ -74,6 +74,8 @@ export default defineSoundorConfig({
       rectoEnemah: toggle('Rectifier Enemah cab', false),
       jcmEnemah: toggle('JCM Enemah cab', false),
       pickDynamics: knob('Pick Dynamics', 0, 0, 100, '%'),
+      double: { ...toggle('Double', false), preset: false },
+      spread: { ...knob('Spread', 6, 3, 20, 'ms'), preset: false },
     },
   },
 });

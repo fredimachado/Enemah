@@ -1,4 +1,5 @@
 mod controller;
+mod double;
 mod dynamics;
 mod filters;
 mod network;

@@ -6,6 +6,7 @@ use std::f64::consts::TAU;
 pub enum Shape {
     High,
     Low,
+    All,
     Bell(f64),
 }
 
@@ -30,6 +31,7 @@ impl Filter {
         let b = match kind {
             Shape::High => [(1. + c) * 0.5, -1. - c, (1. + c) * 0.5],
             Shape::Low => [(1. - c) * 0.5, 1. - c, (1. - c) * 0.5],
+            Shape::All => [1. - k, m, 1. + k],
             Shape::Bell(_) => [1. + k * a, m, 1. - k * a],
         };
         Self {

@@ -19,7 +19,7 @@ test('sessions restore both heads and the blend', async () => {
   const settings = {
     'Rectifier Bass': 3, 'Rectifier Orange channel': 1, 'Orange Clean mode': 1,
     'Rectifier Enemah cab': 1, 'JCM Enemah cab': 1,
-    'Pick Dynamics': 72,
+    'Pick Dynamics': 72, Double: 1, Spread: 13,
     'Orange Gain': 6, 'Orange Master': 4, 'JCM Lead Gain': 17,
     'JCM Channel A': 1, 'JCM Gain A': 7, 'JCM Volume A': 3, Blend: 79, 'JCM Cab': 0,
   };
@@ -30,4 +30,14 @@ test('sessions restore both heads and the blend', async () => {
   for (const [key, plain] of Object.entries(settings)) {
     expect((await second.parameter(key).get()).plain).toBeCloseTo(plain);
   }
+});
+
+test('one instrument input produces distinct stereo takes with Double enabled', async () => {
+  const host = await launchHost();
+  await host.parameter('Double').set({ plain: 1 });
+  const x = sine(440, { seconds: 0.25, amplitude: 0.12 });
+  const [a,b] = (await host.process({ inputs: [[x]] })).outputs[0]!;
+  expect(rms(a!)).toBeGreaterThan(0.01);
+  expect(rms(b!)).toBeGreaterThan(0.01);
+  expect(rms(a!.map((v, i) => v - b![i]!))).toBeGreaterThan(0.01);
 });

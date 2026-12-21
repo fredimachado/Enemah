@@ -66,6 +66,36 @@ fn bypass_is_dry_and_output_trim_is_linear_after_the_amps() {
 }
 
 #[test]
+fn double_respects_the_host_layout_and_dry_bypass() {
+    let x = riff(5120);
+    let make = |layout, bypass| {
+        TestProcessor::<PluginProcessor>::new()
+            .named_layout(layout)
+            .sample_rate(48000.)
+            .parameter("double", 1.)
+            .parameter("bypass", bypass)
+            .parameter("output", -6.)
+            .build()
+    };
+    let stereo = make("guitar", 0.).process(&[&x]);
+    let mono = make("mono", 0.).process(&[&x]);
+    for (i, y) in mono[0].iter().enumerate() {
+        let expected = (stereo[0][i] + stereo[1][i]) * std::f32::consts::FRAC_1_SQRT_2;
+        assert!((y - expected).abs() < 1e-6);
+    }
+    assert_eq!(stereo, make("stereo", 0.).process(&[&x, &x]));
+    let muted = vec![0.; x.len()];
+    let dry = make("stereo", 1.).process(&[&x, &muted]);
+    assert_eq!(dry[0], x);
+    assert_eq!(dry[1], muted);
+    let mut p = make("guitar", 0.);
+    p.process(&[&x]);
+    p.set_parameter("double", 0.);
+    let off = p.process(&[&x]);
+    assert_eq!(&off[0][4000..], &off[1][4000..]);
+}
+
+#[test]
 fn every_panel_control_changes_its_signal_and_zero_master_mutes() {
     let x = riff(4096);
     for (key, mix) in [("recto", 0.), ("jcm", 100.)] {

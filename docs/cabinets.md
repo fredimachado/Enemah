@@ -1,6 +1,6 @@
 # Enemah cabinet match
 
-Choose **Enemah** in the header for the complete sound. Start with a mono instrument input and both trims at 0 dB. The preset leaves Input, Output and Bypass alone. The **OS 4×12** and **UK 4×12** buttons switch between the stock and Enemah curves independently. **Cab On** still bypasses or enables just the speaker on that head. Choose **Default** for the original rig.
+Choose **Enemah** in the header for the complete sound. For the measured match, start with a mono instrument input, Double off and both trims at 0 dB. The preset leaves Input, Output, Double, Spread and Bypass alone. The **OS 4×12** and **UK 4×12** buttons switch between the stock and Enemah curves independently. **Cab On** still bypasses or enables just the speaker on that head. Choose **Default** for the original rig.
 
 | Head | Channel | Gain | Master or Volume | Bass | Mid | Treble | Presence | Mix |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -11,7 +11,7 @@ Both heads receive the same samples. The strengths of the two branches follow [D
 
 ## What the cabinets model
 
-These are two minimum-phase speaker and microphone voicings for a produced guitar sound. They have neither measured impulse responses nor an identification of the original microphones. Each uses a 95 Hz high-pass, a 4 kHz low-pass and 17 bell filters. The bell filters shape the resonance, low-mid cut, cone breakup region and high-frequency roll-off. The output of each cabinet comes after its amp's transformer and before the mono blend. Both cabinet paths keep processing while bypassed so that switching can crossfade without a cold start. There is no added delay, reverb, artificial doubling or stereo spread.
+These are two minimum-phase speaker and microphone voicings for a produced guitar sound. They have neither measured impulse responses nor an identification of the original microphones. Each uses a 95 Hz high-pass, a 4 kHz low-pass and 17 bell filters. The bell filters shape the resonance, low-mid cut, cone breakup region and high-frequency roll-off. The output of each cabinet comes after its amp's transformer and before the mono blend. Both cabinet paths keep processing while bypassed so that switching can crossfade without a cold start. The cabinets add no delay or reverb. Double operates separately on the guitar signal before the amps.
 
 The reference and DI were 10.33 seconds at 44.1 kHz. The DI channels were identical, so one channel drove both amps. The stereo reference had different performances and production on each side. The target used the arithmetic mean of left and right **power spectra** to avoid channel cancellation. No sample-by-sample alignment between different performances was assumed.
 

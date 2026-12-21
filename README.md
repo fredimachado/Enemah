@@ -1,6 +1,6 @@
 # Enemah
 
-Enemah runs one guitar through two high-gain heads in parallel. Each head has its own preamp, power stage and switchable 4×12. The mix is dry throughout. There is no reverb, room simulation or stereo widening.
+Enemah runs one guitar through two high-gain heads in parallel. Each head has its own preamp, power stage and switchable 4×12. Double can turn a mono performance into a stereo pair. Both paths are dry, without reverb or room simulation.
 
 ![Enemah editor with two heads and a shared blend slider](docs/editor.png)
 
@@ -19,7 +19,8 @@ The two heads run together with one active channel each. The [circuit notes](doc
 - **Pick Dynamics** follows the guitar's changing brightness and brings out short peaks after the amp blend. The Enemah preset uses 100%. Set it to 0% for the earlier cabinet-only match. Existing sessions without this control start at 0%.
 - Click **OS 4×12** or **UK 4×12** to toggle just that cabinet between its stock curve and **Enemah**. Choose **Default** in the header to restore the original amp and cabinet settings.
 - **Cab On** switches just that speaker curve. Turn both off for a shared downstream IR loader. Turn down your monitors before auditioning the raw heads.
-- For a single instrument, use mono input. A mono-to-stereo track duplicates the mix. Stereo tracks process left and right independently.
+- For a single instrument, choose **mono input and stereo output**. With **Double** off, both outputs carry the same performance. Turn it on to hear your original take on the left and a simulated second take on the right. Both takes run through both heads, including their cabinets and Pick Dynamics.
+- **Spread** controls the average timing difference from 3 to 20 ms. Start at 6 ms or try 13 ms for a wider image. Double starts off. Loading a preset preserves Double and Spread. On a stereo input, Double uses the average of the two inputs. Turning it off restores independent left and right processing. With only one output, Double folds down both takes.
 - Drag a knob vertically, use the arrow keys to adjust it, or press Home on a focused knob to recall its default.
 
 For a sharper JCM attack, solo B with the UK cabinet on. The Channel B starting settings are Lead Gain 8.5 out of 20, Bass 5.5, Middle 7, Treble 6.5, Presence 6.5 and Volume B 5. If a saved session recalls an older sound, press Home on each of those six knobs to audition the new defaults. The original host parameter IDs are preserved. New sessions default to Red Modern and Channel B.
