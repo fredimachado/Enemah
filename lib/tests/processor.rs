@@ -88,8 +88,22 @@ fn every_panel_control_changes_its_signal_and_zero_master_mutes() {
 fn dry_amps_return_to_silence_after_a_burst() {
     let mut burst = riff(4800);
     burst.resize(52800, 0.);
-    for mix in [0., 100.] {
-        let out = render(&burst, &[("blend", mix)]);
+    for (mix, orange, clean, a) in [
+        (0., 0., 0., 0.),
+        (0., 1., 0., 0.),
+        (0., 1., 1., 0.),
+        (100., 0., 0., 0.),
+        (100., 0., 0., 1.),
+    ] {
+        let out = render(
+            &burst,
+            &[
+                ("blend", mix),
+                ("rectoOrange", orange),
+                ("orangeClean", clean),
+                ("jcmChannelA", a),
+            ],
+        );
         assert!(rms(&out[..4800]) > 0.01);
         assert!(
             rms(&out[28800..]) < 1e-5,
@@ -143,4 +157,80 @@ fn channels_reset_block_boundaries_and_extremes() {
         .build();
     let mix = mono.process(&[x]);
     assert_eq!(mix[0], mix[1]);
+}
+
+#[test]
+fn channel_controls_are_routed_before_the_cabinets() {
+    let x = riff(2048);
+    let orange = [("rectoOrange", 1.), ("blend", 0.), ("rectoCab", 0.)];
+    let normal = [("jcmChannelA", 1.), ("blend", 100.), ("jcmCab", 0.)];
+    let mut vintage = Vec::new();
+    for clean in [0., 1.] {
+        let mut args = orange.to_vec();
+        args.push(("orangeClean", clean));
+        let base = render(&x, &args);
+        assert!(rms(&base) > 0.001);
+        if clean == 0. {
+            vintage = base.clone();
+        } else {
+            assert_ne!(base, vintage);
+        }
+        for key in [
+            "orangeGain",
+            "orangeBass",
+            "orangeTreble",
+            "orangeMid",
+            "orangePresence",
+            "orangeMaster",
+        ] {
+            args.push((key, 0.));
+            let other = render(&x, &args);
+            args.pop();
+            assert!(
+                base.iter().zip(&other).any(|(x, y)| (x - y).abs() > 1e-5),
+                "{key} clean={clean}"
+            );
+            if key == "orangeMaster" {
+                assert_eq!(rms(&other), 0.);
+            }
+        }
+        args.extend([("rectoMaster", 0.), ("rectoGain", 0.)]);
+        assert_eq!(base, render(&x, &args));
+    }
+    let mut args = normal.to_vec();
+    let base = render(&x, &args);
+    assert!(rms(&base) > 0.001);
+    for key in [
+        "jcmGainA",
+        "jcmBass",
+        "jcmMid",
+        "jcmTreble",
+        "jcmPresence",
+        "jcmVolumeA",
+    ] {
+        args.push((key, 0.));
+        let other = render(&x, &args);
+        args.pop();
+        assert!(
+            base.iter().zip(&other).any(|(x, y)| (x - y).abs() > 1e-5),
+            "{key}"
+        );
+        if key == "jcmVolumeA" {
+            assert_eq!(rms(&other), 0.);
+        }
+    }
+    args.extend([("jcmGain", 0.), ("jcmMaster", 0.)]);
+    assert_eq!(base, render(&x, &args));
+    assert_eq!(
+        render(&x, &[]),
+        render(
+            &x,
+            &[
+                ("orangeClean", 1.),
+                ("orangeMaster", 0.),
+                ("jcmGainA", 0.),
+                ("jcmVolumeA", 0.)
+            ]
+        )
+    );
 }

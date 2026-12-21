@@ -18,7 +18,7 @@ const EXPONENT: f64 = 1.4;
 /// The grid draws current above this grid to cathode voltage, rising with
 /// the square of the excess: about 0.2 mA at +0.5 V and 0.6 mA at +1 V.
 const GRID_ON: f64 = -0.3;
-const GRID_K: f64 = 3.55e-4;
+pub(crate) const GRID_K: f64 = 3.55e-4;
 
 /// The table has 64 points to each doubling of `x`, from 2^-20 to 2^32 (including DC followers),
 /// found straight from the bits of the number: no logarithm or root.

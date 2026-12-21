@@ -51,3 +51,29 @@ test('keyboard editing, reset and cabinet switches are independent', async () =>
   expect(p.jcmCab.get()).toBe(false);
   expect(p.rectoCab.get()).toBe(true);
 });
+
+test('the channel switches recall the independent gain knobs', async () => {
+  await render(<App />);
+  const user = userEvent.setup();
+  const red = p.rectoGain.get();
+  const lead = p.jcmGain.get();
+  await user.click(button('Orange Clean mode'));
+  expect(screen.getByText('A / RED MODERN')).toBeDefined();
+  await user.click(button('Rectifier Orange channel'));
+  expect(screen.getByText('A / ORANGE CLEAN')).toBeDefined();
+  await user.click(button('Orange Clean mode'));
+  expect(screen.getByText('A / ORANGE VINTAGE')).toBeDefined();
+  await user.click(button('JCM Channel A'));
+  expect(screen.getByText('B / NORMAL')).toBeDefined();
+  for (const param of [p.orangeGain, p.jcmGainA]) {
+    const before = param.get();
+    dial(param.info.label).focus();
+    await user.keyboard('{ArrowUp}');
+    await advanceTime(300);
+    expect(param.get()).toBeGreaterThan(before);
+  }
+  await user.click(button('Rectifier Orange channel'));
+  await user.click(button('JCM Channel A'));
+  expect(p.rectoGain.get()).toBe(red);
+  expect(p.jcmGain.get()).toBe(lead);
+});

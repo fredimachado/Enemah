@@ -19,42 +19,107 @@ const dark = {
 const face = {
   color: {
     text: '#14171b', textSecondary: '#24272c', border: '#464747', surface: '#c9caca',
-    control: '#181b1f', controlRim: '#45484c', track: '#ffffff75',
-    trackFill: '#292d30', coralStrong: '#ae2614', limeStrong: '#884a0c',
+    control: '#181b1f', controlRim: '#45484c', track: '#00000000',
+    trackFill: '#00000000', accent: '#fffdf5',
   },
   components: {
     Knob: { label: { fontSize: 14, fontWeight: 'bold' }, value: { fontSize: 14, color: '#202328' } },
   },
 } as const;
 
-const labels = ['Gain', 'Bass', 'Middle', 'Treble', 'Presence', 'Master'];
+const goldFace = {
+  ...face,
+  color: {...face.color, accent: '#131518', control: '#ddd6c7', controlRim: '#221f1b'},
+  size: {borderHairline: 3},
+} as const;
+
+// Left to right looking at the active row, with the loop bypassed.
+const redModern = [
+  [p.rectoMaster, 'Master'], [p.rectoPresence, 'Presence'], [p.rectoBass, 'Bass'],
+  [p.rectoMid, 'Mid'], [p.rectoTreble, 'Treble'], [p.rectoGain, 'Gain'],
+] as const;
+const orangePanel = [
+  [p.orangeMaster, 'Master'], [p.orangePresence, 'Presence'], [p.orangeBass, 'Bass'],
+  [p.orangeMid, 'Mid'], [p.orangeTreble, 'Treble'], [p.orangeGain, 'Gain'],
+] as const;
+const marshall = [
+  [p.jcmMaster, 'Volume B'], [p.jcmVolumeA, 'Volume A'],
+  [p.jcmPresence, 'Presence'], [p.jcmBass, 'Bass'], [p.jcmMid, 'Middle'], [p.jcmTreble, 'Treble'],
+  [p.jcmGain, 'Lead Gain'], [p.jcmGainA, 'Gain A'],
+] as const;
+
+function MesaRow({ orange, selected }: { orange: boolean; selected: boolean }) {
+  const knobs = orange ? orangePanel : redModern;
+  return (
+    <View style={s.mesaRow}>
+      <View style={s.indicator}>
+        <View style={[s.light, {backgroundColor: selected ? (orange ? '#ff9c19' : '#ff3222') : '#474642'}]} />
+        <Text style={s.mode}>{orange ? 'ORANGE' : 'RED'}</Text>
+      </View>
+      {knobs.map(([dial, label]) =>
+        <Knob key={dial.info.id} parameter={dial} label={label} size="lg"
+          accessibilityLabel={dial.info.label} resetOnHome />)}
+    </View>
+  );
+}
+
+function MarshallScale({ lead }: { lead: boolean }) {
+  // The 4100 has eleven ticks over 300 degrees, including both endpoints.
+  return Array.from({ length: 11 }, (_, i) => {
+    const angle = (i - 5) * Math.PI / 6;
+    const x = Math.sin(angle);
+    const y = -Math.cos(angle);
+    return i % 2
+      ? <View key={i} style={[s.tick, {left: 42.5 + 28 * x, top: 30.5 + 28 * y}]} />
+      : <Text key={i} accessible={false}
+          style={[s.number, {left: 34 + 36 * x, top: 25 + 36 * y}]}>{i * (lead ? 2 : 1)}</Text>;
+  });
+}
+
 function Head({ recto }: { recto: boolean }) {
   const on = recto ? p.rectoOn : p.jcmOn;
   const cab = recto ? p.rectoCab : p.jcmCab;
   const active = useParameter(on);
   const cabOn = useParameter(cab);
-  const knobs = recto
-    ? [p.rectoGain, p.rectoBass, p.rectoMid, p.rectoTreble, p.rectoPresence, p.rectoMaster]
-    : [p.jcmGain, p.jcmBass, p.jcmMid, p.jcmTreble, p.jcmPresence, p.jcmMaster];
+  const orange = useParameter(p.rectoOrange);
+  const clean = useParameter(p.orangeClean);
+  const channelA = useParameter(p.jcmChannelA);
+  const height = recto ? 308 : 188;
   const accent = recto ? 'coral' : 'lime';
   return (
-    <View style={s.head}>
-      <Image source={recto ? steel : gold} style={s.plate} />
+    <View style={[s.head, {height}]}>
+      <Image source={recto ? steel : gold} style={[s.plate, {height}]} />
       <View style={s.nameplate}>
         <Text style={[s.channel, {color: recto ? '#ff8469' : '#ffd173'}]}>
-          {recto ? 'A   /   RED MODERN' : 'B   /   CHANNEL B'}
+          {recto ? (orange ? (clean ? 'A   /   ORANGE CLEAN' : 'A   /   ORANGE VINTAGE') : 'A   /   RED MODERN')
+            : (channelA ? 'B   /   NORMAL' : 'B   /   LEAD')}
         </Text>
         <Text style={s.title}>{recto ? 'TRIPLE' : 'JCM 900'}</Text>
         <Text style={s.sub}>{recto ? 'RECTIFIER   ·   150 W' : '4100   ·   100 W'}</Text>
+        {recto ? <>
+          <Toggle parameter={p.rectoOrange} label="ORANGE" offLabel="RED MODERN" style={s.select}
+            accessibilityLabel={p.rectoOrange.info.label} color="coral" />
+          <Text style={s.modeCaption}>ORANGE MODE</Text>
+          <Toggle parameter={p.orangeClean} label="CLEAN" offLabel="VINTAGE" style={s.select}
+            accessibilityLabel={p.orangeClean.info.label} color="coral" />
+        </> : <Toggle parameter={p.jcmChannelA} label="CHANNEL A" offLabel="CHANNEL B"
+          accessibilityLabel={p.jcmChannelA.info.label} style={s.select} color="lime" />}
         <Toggle parameter={on} label="AMP ON" offLabel="AMP OFF" accessibilityLabel={on.info.label}
           style={s.switch} color={accent} />
       </View>
-      <ThemeProvider theme={face}>
-        <View style={[s.controls, {opacity: active ? 1 : 0.52}]}>
-          {knobs.map((dial, i) =>
-            <Knob key={dial.info.id} parameter={dial} label={labels[i]}
-              accessibilityLabel={dial.info.label} size="lg" resetOnHome
-              color={i === 0 ? accent : 'neutral'} />)}
+      <ThemeProvider theme={recto ? face : goldFace}>
+        <View style={{opacity: active ? 1 : 0.56}}>
+          {recto ? <>
+            <MesaRow orange={false} selected={!orange} />
+            <MesaRow orange selected={orange} />
+          </> : <View style={s.controls}>
+            {marshall.map(([dial, label]) =>
+              <View key={dial.info.id} style={s.dial}>
+                <MarshallScale lead={dial === p.jcmGain} />
+                <Knob parameter={dial} label={label} sweep={300} size="md"
+                  accessibilityLabel={dial.info.label} resetOnHome />
+              </View>)}
+          </View>}
         </View>
       </ThemeProvider>
       <View style={s.cab}>
@@ -130,10 +195,20 @@ const s = StyleSheet.create({
   head: {width: 1060, height: 188, flexDirection: 'row', alignItems: 'center'},
   plate: {position: 'absolute', width: 1060, height: 188, left: 0, top: 0},
   nameplate: {width: 203, alignItems: 'center', gap: 5},
+  modeCaption: {fontSize: 10, fontWeight: 'bold', letterSpacing: 1.3, color: '#e3c6ad', marginTop: 6},
   channel: {fontSize: 12, fontWeight: 'bold', letterSpacing: 1.3},
   title: {fontSize: 32, fontWeight: 'bold', color: '#fffdf6', letterSpacing: -0.8},
-  sub: {fontSize: 12, color: '#d1d1c9', letterSpacing: 1.2, marginBottom: 14},
+  sub: {fontSize: 12, color: '#d1d1c9', letterSpacing: 1.2, marginBottom: 4},
   switch: {width: 104, alignSelf: 'center'},
+  select: {width: 140, alignSelf: 'center'},
+  mesaRow: {width: 712, height: 154, flexDirection: 'row', justifyContent: 'space-evenly', alignItems: 'center'},
+  indicator: {width: 61, alignItems: 'center', gap: 7},
+  light: {width: 15, height: 15, borderRadius: 8, borderWidth: 3, borderColor: '#1c2024'},
+  mode: {fontSize: 11, color: '#222529', fontWeight: 'bold'},
+  dial: {width: 88, alignItems: 'center'},
+  tick: {position: 'absolute', backgroundColor: '#241e12', width: 3, height: 3, borderRadius: 1.5},
+  number: {position: 'absolute', width: 20, textAlign: 'center', lineHeight: 14, fontSize: 11,
+    fontWeight: 'bold', color: '#211e18'},
   controls: {width: 712, flexDirection: 'row', justifyContent: 'space-evenly', alignItems: 'center'},
   cab: {width: 145, alignItems: 'center', gap: 10},
   speaker: {fontSize: 13, color: '#171a1f', fontWeight: 'bold', letterSpacing: 1.3},

@@ -7,8 +7,19 @@ pub fn log_pot(x: f64) -> f64 {
     (81_f64.powf(x) - 1.) / 80.
 }
 
+#[derive(Default, Clone, Copy, PartialEq, Debug)]
+pub enum Mode {
+    #[default]
+    Red,
+    Vintage,
+    Clean,
+    Lead,
+    Normal,
+}
+
 #[derive(Default, Clone, Copy, PartialEq)]
 pub struct Panel {
+    pub mode: Mode,
     pub gain: f64,
     pub bass: f64,
     pub middle: f64,
@@ -61,8 +72,10 @@ pub struct Recto {
     gain: Net<5, 4>,
     coupling: Net<3, 2>,
     clip: Net<3, 3>,
-    tone: Net<7, 4>,
-    currents: [f64; 3],
+    tone: Net<15, 9>,
+    clean: bool,
+    master: f64,
+    follower: f64,
     rate: f64,
 }
 type Grid = (f64, f64);
@@ -71,30 +84,42 @@ fn stage<const N: usize, const C: usize>(
     n: &mut Net<N, C>,
     (v, i): Grid,
     k: f64,
-    last: &mut f64,
 ) -> Grid {
     let g = N - 1;
     n.open(0.);
-    let plate = t.tick(v, n.idle(0) - n.z(0, g) * *last, i);
-    let next = grid(n.idle(g) - n.z(g, 0) * plate, n.z(g, g), k);
+    // A positive grid pulls down the driving plate through the coupling
+    // network. Re-evaluate that plate before storing capacitor currents.
+    let mut drawn = 0.;
+    let mut trial = *t;
+    let mut plate = trial.tick(v, n.idle(0), i);
+    let mut next = grid(n.idle(g) - n.z(g, 0) * plate, n.z(g, g), k);
+    for _ in 0..4 {
+        if (next.1 - drawn).abs() < 1e-11 {
+            break;
+        }
+        drawn = next.1;
+        trial = *t;
+        plate = trial.tick(v, n.idle(0) - n.z(0, g) * drawn, i);
+        next = grid(n.idle(g) - n.z(g, 0) * plate, n.z(g, g), k);
+    }
+    *t = trial;
     n.close(0., [(0, plate), (g, next.1)]);
-    *last = next.1;
     next
 }
 impl Recto {
-    pub fn prepare(&mut self, fs: f64, p: Panel) {
+    pub fn prepare(&mut self, fs: f64, p: Panel, inactive: Panel) {
         self.rate = fs;
-        self.set(p);
-        self.first = valve(fs, 395., 220e3, 1800., 1e-6, self.gain.z(0, 0));
+        self.set(p, inactive);
+        self.first = valve(fs, 402., 220e3, 1800., 1e-6, self.gain.z(0, 0));
         let n = &mut self.coupling;
         n.begin(fs);
         n.resistor(0, GND, 100e3);
         n.capacitor(0, 0, 1, 20e-9);
         n.resistor(1, 2, 470e3);
         n.resistor(2, GND, 1e6);
-        n.capacitor(1, 2, GND, 35e-12);
+        n.capacitor(1, 2, GND, 8e-12); // low gain of the unbypassed cold stage
         n.finish();
-        self.second = valve(fs, 400., 100e3, 1800., 1e-6, n.z(0, 0));
+        self.second = valve(fs, 406., 100e3, 1800., 1e-6, n.z(0, 0));
         let n = &mut self.clip;
         n.begin(fs);
         n.resistor(0, GND, 100e3);
@@ -102,27 +127,47 @@ impl Recto {
         n.capacitor(1, 0, 1, 20e-9);
         n.resistor(1, GND, 330e3);
         n.resistor(1, 2, 220e3);
-        n.capacitor(2, 2, GND, 90e-12);
+        n.capacitor(2, 2, GND, 125e-12); // estimated V3a input including Miller effect
         n.finish();
-        self.cold = valve(fs, 400., 100e3, 39e3, 0., n.z(0, 0));
-        self.pair.prepare(fs, 415., 220e3, 1800., 1e-6);
+        self.cold = valve(fs, 406., 100e3, 39e3, 0., n.z(0, 0));
+        self.pair.prepare(fs, 422., 220e3, 1800., 1e-6);
+        self.cathodes(p.mode == Mode::Clean);
     }
-    pub fn set(&mut self, p: Panel) {
+    fn cathodes(&mut self, clean: bool) {
+        // LDR3, LDR3b and LDR10 short the 47k bypass resistors in high gain.
+        for t in [&mut self.first, &mut self.second, &mut self.pair.driver] {
+            t.set_cathode(1800., 1e-6, if clean { 47e3 } else { 0. }, self.rate);
+            t.reset();
+        }
+        self.pair.buffer.tick(self.pair.driver.plate, 0., 0.);
+        self.pair.idle = self.pair.buffer.cathode;
+        self.clean = clean;
+    }
+    pub fn set(&mut self, p: Panel, inactive: Panel) {
+        let clean = p.mode == Mode::Clean;
+        let red = p.mode == Mode::Red;
+        if clean != self.clean && self.first.plate != 0. {
+            self.cathodes(clean);
+        }
         let n = &mut self.gain;
         n.begin(self.rate);
         n.resistor(0, GND, 220e3);
         n.capacitor(0, 0, 1, 20e-9);
         n.resistor(1, GND, 2.2e6);
         n.resistor(1, 2, 2.2e6);
-        // LDR4 is lit for RD NORM (RP-1F switching table, sheet 6).
-        n.resistor(1, 2, 680e3);
-        n.capacitor(1, 1, 2, 82e-12 + 2e-9);
-        let gain = log_pot(p.gain);
-        n.resistor(2, 3, 1. + 1e6 * (1. - gain));
-        n.resistor(3, GND, 1. + 1e6 * gain);
+        // LDR4 disconnects both R110 and C9 in Orange Clean.
+        if !clean {
+            n.resistor(1, 2, 680e3);
+        }
+        n.capacitor(1, 1, 2, 82e-12 + if clean { 0. } else { 2e-9 });
+        // Mesa 592794. The two-channel parts list and the Rev F
+        // correction agree on 250k. Fit 5% travel at the midpoint.
+        let gain = (361_f64.powf(p.gain) - 1.) / 360.;
+        n.resistor(2, 3, 1. + 250e3 * (1. - gain));
+        n.resistor(3, GND, 1. + 250e3 * gain);
         n.capacitor(2, 2, 3, 1e-9);
         n.resistor(3, 4, 470e3);
-        n.capacitor(3, 4, GND, 20e-12);
+        n.capacitor(3, 4, GND, 20e-12 + 95e-12); // C12 plus estimated V2a input
         n.finish();
         // The bias solve is only needed when the gain network changes.
         if self.first.plate != 0. {
@@ -131,55 +176,79 @@ impl Recto {
         let n = &mut self.tone;
         n.begin(self.rate);
         n.resistor(EXT, 0, 700.);
-        n.resistor(0, 1, 47e3);
-        n.capacitor(0, 0, 2, 680e-12);
-        n.capacitor(1, 1, 3, 20e-9);
-        n.capacitor(2, 1, 4, 20e-9);
-        n.resistor(2, 5, 1. + 250e3 * (1. - log_pot(p.treble)));
-        n.resistor(5, 3, 1. + 250e3 * log_pot(p.treble));
-        n.resistor(3, 4, 1. + 1e6 * log_pot(p.bass) + 25e3 * (1. - p.middle));
-        n.resistor(4, GND, 1. + 25e3 * p.middle);
-        n.resistor(5, GND, 1e6);
-        n.capacitor(3, 5, 6, 3e-9);
-        n.resistor(6, GND, 23e3 + 25e3 * p.presence);
-        // The master wiper scales this signal in Rig. C28 is the input
-        // coupling capacitor of the phase inverter, counted there only.
+        // LDR8/9 connect V3b directly to one input. The other tone
+        // stack remains a load through the 1M link between the inputs.
+        n.resistor(0, 8, 1e6);
+        for (offset, cap, panel, is_red) in [(0, 0, p, red), (8, 5, inactive, !red)] {
+            let [input, slope, top, bass, mid, wiper, bleed] = std::array::from_fn(|i| offset + i);
+            n.resistor(input, slope, 47e3);
+            n.capacitor(cap, input, top, if is_red { 680e-12 } else { 500e-12 });
+            n.capacitor(cap + 1, slope, bass, 20e-9);
+            n.capacitor(cap + 2, slope, mid, 20e-9);
+            n.resistor(top, wiper, 1. + 250e3 * (1. - panel.treble));
+            n.resistor(wiper, bass, 1. + 250e3 * panel.treble);
+            n.resistor(
+                bass,
+                mid,
+                1. + 1e6 * log_pot(panel.bass) + 25e3 * (1. - panel.middle),
+            );
+            n.resistor(mid, GND, 1. + 25e3 * panel.middle);
+            // LDR7 shorts the 10k in Orange. Orange Presence itself
+            // sits on the inverter tail, even with LDR19 open.
+            n.capacitor(cap + 3, wiper, bleed, 3e-9);
+            let extra = if is_red {
+                100e3 * panel.presence
+            } else if red {
+                10e3
+            } else {
+                0.
+            };
+            n.resistor(bleed, GND, 22e3 + extra);
+        }
+        // Open master wiper on the unselected channel.
+        n.resistor(13, GND, 1e6);
+        // Master wiper at LDR14 or LDR15. LDR16 bridges its upper
+        // segment in Clean. C28 and the actual grid load live in Power.
+        self.master = if red {
+            log_pot(p.master)
+        } else {
+            (16_f64.powf(p.master) - 1.) / 15.
+        };
+        n.resistor(5, 7, 1. + 1e6 * (1. - self.master));
+        n.resistor(7, GND, 1. + 1e6 * self.master);
+        if clean {
+            n.resistor(5, 7, 62e3);
+        }
+        n.capacitor(4, 5, 7, if clean { 82e-12 } else { 0. });
         n.finish();
     }
+    pub fn source_resistance(&self) -> f64 {
+        self.tone.z(7, 7)
+    }
     pub fn tick(&mut self, x: f64) -> f64 {
-        let mut g = grid(x, 20e3, self.first.cathode);
-        g = stage(
-            &mut self.first,
-            &mut self.gain,
-            g,
-            self.second.cathode,
-            &mut self.currents[0],
-        );
-        g = stage(
-            &mut self.second,
-            &mut self.coupling,
-            g,
-            self.cold.cathode,
-            &mut self.currents[1],
-        );
-        g = stage(
-            &mut self.cold,
-            &mut self.clip,
-            g,
-            self.pair.driver.cathode,
-            &mut self.currents[2],
-        );
-        let x = self.pair.tick(g);
-        self.tone.open(x);
-        self.tone.close(x, []);
-        self.tone.v[5]
+        // R211 is the 1M shunt at the jack. Assume a low impedance DI.
+        const Z_IN: f64 = 1. / (1. / 1e3 + 1. / 1e6);
+        let mut g = grid(x * (Z_IN / 1e3), Z_IN, self.first.cathode);
+        g = stage(&mut self.first, &mut self.gain, g, self.second.cathode);
+        g = stage(&mut self.second, &mut self.coupling, g, self.cold.cathode);
+        g = stage(&mut self.cold, &mut self.clip, g, self.pair.driver.cathode);
+        self.follower = self.pair.tick(g);
+        self.tone.open(self.follower);
+        if self.master == 0. {
+            0.
+        } else {
+            self.tone.idle(7)
+        }
+    }
+    pub fn load_master(&mut self, amps: f64) {
+        self.tone.close(self.follower, [(7, amps)]);
     }
     pub fn reset(&mut self) {
         self.first.reset();
         self.second.reset();
         self.cold.reset();
         self.pair.reset();
-        self.currents = [0.; 3];
+        self.follower = 0.;
         self.gain.reset();
         self.coupling.reset();
         self.clip.reset();
@@ -277,8 +346,60 @@ impl GainStage {
     }
 }
 
+// JMP52-02 channel A. IC4a holds the VR1 wiper at virtual ground.
+// C34 is across the input side, C33 across the feedback side. The
+// two series LED pairs return on opposite sides of R39.
+#[derive(Default)]
+struct Normal {
+    input: Net<2, 2>,
+    cap_g: f64,
+    feedback_z: f64,
+    history: f64,
+}
+impl Normal {
+    fn set(&mut self, fs: f64, gain: f64) {
+        let n = &mut self.input;
+        n.begin(fs);
+        n.capacitor(0, EXT, 0, 47e-9);
+        n.resistor(0, GND, 22e3);
+        n.resistor(0, 1, 12e3);
+        n.resistor(1, GND, 1. + 220e3 * (1. - gain));
+        n.capacitor(1, 1, GND, 1e-9);
+        n.finish();
+        self.cap_g = 2. * fs * 47e-12;
+        let r = 1. + 220e3 * gain;
+        self.feedback_z = r / (1. + r * self.cap_g);
+    }
+    fn tick(&mut self, x: f64) -> f64 {
+        self.input.open(x);
+        self.input.close(x, []);
+        let i = (self.input.v[0] - self.input.v[1]) / 12e3;
+        let z = self.feedback_z;
+        let mut node = z * (self.history - i);
+        // A quadratic forward-current fit for two red LEDs in series.
+        let led = |volts: f64, r: f64| {
+            let v = (volts - 2.8).max(0.);
+            let u = 2. * v / (1. + (1. + 4. * r * 0.002 * v).sqrt());
+            0.002 * u * u
+        };
+        let ratio = 1. + 2200. / 100e3;
+        node += z * led(-node, z);
+        let open = ratio * node - 2200. * i;
+        let output_z = ratio * z + 2200.;
+        let current = led(open, output_z);
+        node -= z * current;
+        self.history = 2. * self.cap_g * node - self.history;
+        (open - output_z * current).clamp(-13., 13.)
+    }
+    fn reset(&mut self) {
+        self.history = 0.;
+        self.input.reset();
+    }
+}
 #[derive(Default)]
 pub struct Marshall {
+    normal: Normal,
+    channel_a: bool,
     rate: f64,
     front: Net<2, 2>,
     input_stage: GainStage,
@@ -306,8 +427,7 @@ impl Marshall {
         n.capacitor(1, 0, 1, 100e-9);
         n.resistor(1, GND, 1e6);
         n.finish();
-        self.input_stage.prepare(fs, 4700., 47e-9, 470e-12);
-        self.input_stage.set(100e3);
+
         self.boost_stage.prepare(fs, 10e3, 220e-9, 220e-12);
         self.eq.set(fs, 10e3, 100e-12);
         // IC4b boost pre-EQ, including the bridged capacitors C1 and C10.
@@ -360,14 +480,22 @@ impl Marshall {
         self.set(p);
     }
     pub fn set(&mut self, p: Panel) {
-        self.boost_stage.set(1e6 * log_pot(p.gain));
+        self.channel_a = p.mode == Mode::Normal;
+        if self.channel_a {
+            self.input_stage.prepare(self.rate, 15e3, 100e-9, 22e-12);
+            self.normal.set(self.rate, p.gain);
+        } else {
+            self.input_stage.prepare(self.rate, 4700., 47e-9, 470e-12);
+            self.boost_stage.set(1e6 * log_pot(p.gain));
+        }
+        self.input_stage.set(100e3);
         self.master_filter
             .set(self.rate, 1e6 * log_pot(p.master), 22e-12);
         self.presence
             .set_cathode(2200., 220e-9, 470. + 10e3 * (1. - p.presence), self.rate);
         let n = &mut self.tone;
         n.begin(self.rate);
-        // IC4b to R39, R1 and V1a grid (7). V1b is a Norton source at 6.
+        // Selected IC4 output through R1 to the V1a grid (7). V1b is a Norton source at 6.
         n.resistor(EXT, 7, 68e3); // R39 is on the normal channel.
         n.resistor(7, 0, 220e3);
         n.resistor(6, GND, 800.);
@@ -393,17 +521,28 @@ impl Marshall {
         self.front.open(x);
         self.front.close(x, []);
         let x = self.input_stage.tick(self.front.v[1], 0.);
-        (x, self.boost_stage.tick(0., x))
+        (
+            x,
+            if self.channel_a {
+                self.normal.tick(x)
+            } else {
+                self.boost_stage.tick(0., x)
+            },
+        )
     }
     fn after_gain(&mut self, x: f64) -> (f64, f64) {
-        let n = &mut self.boost;
-        n.open(x);
-        let open = n.idle(6);
-        let position = (open.abs() * 256.).min(8191.);
-        let j = position as usize;
-        let clipped = self.clip[j] + (position - j as f64) * (self.clip[j + 1] - self.clip[j]);
-        n.close(x, [(6, (open - clipped.copysign(open)) / n.z(6, 6))]);
-        let x = n.v[4] + (10. / 22.) * self.eq.low(n.v[4]);
+        let x = if self.channel_a {
+            x
+        } else {
+            let n = &mut self.boost;
+            n.open(x);
+            let open = n.idle(6);
+            let position = (open.abs() * 256.).min(8191.);
+            let j = position as usize;
+            let clipped = self.clip[j] + (position - j as f64) * (self.clip[j + 1] - self.clip[j]);
+            n.close(x, [(6, (open - clipped.copysign(open)) / n.z(6, 6))]);
+            n.v[4] + (10. / 22.) * self.eq.low(n.v[4])
+        };
         // R13 feeds the tone stack input back to V1a. Solve the grid
         // voltage against the nonlinear follower before committing C11.
         let n = &mut self.tone;
@@ -449,6 +588,7 @@ impl Marshall {
         (-100. / 220. * self.return_filter.low(send)).clamp(-13., 13.)
     }
     pub fn reset(&mut self) {
+        self.normal.reset();
         self.front.reset();
         self.input_stage.reset();
         self.boost_stage.reset();
@@ -464,6 +604,10 @@ impl Marshall {
         self.master_filter.reset();
     }
     pub fn flush(&mut self) {
+        self.normal.input.flush();
+        if self.normal.history.abs() < 1e-24 {
+            self.normal.history = 0.;
+        }
         self.front.flush();
         self.boost.flush();
         self.tone.flush();
@@ -480,6 +624,7 @@ mod tests {
     fn jcm_small_signal_nodes_follow_the_dry_schematic() {
         let mut amp = Marshall::default();
         let p = Panel {
+            mode: Mode::Lead,
             gain: 0.5,
             bass: 0.5,
             middle: 0.5,
@@ -574,6 +719,7 @@ mod tests {
     fn jcm_feedback_holds_the_valve_grid_below_the_diode_swing() {
         let mut amp = Marshall::default();
         let p = Panel {
+            mode: Mode::Lead,
             gain: 0.8,
             bass: 0.5,
             treble: 0.5,
@@ -593,5 +739,135 @@ mod tests {
             clip > 1. && clip < 2.2 && grid < 0.35 && grid > 0.03,
             "{clip} {grid}"
         );
+    }
+
+    fn centered(mode: Mode) -> Panel {
+        Panel {
+            mode,
+            gain: 0.5,
+            bass: 0.5,
+            middle: 0.5,
+            treble: 0.5,
+            presence: 0.5,
+            master: 0.5,
+        }
+    }
+
+    #[test]
+    fn normal_gain_tracks_ic1_and_ic4_with_the_leds_off() {
+        let mut amp = Marshall::default();
+        amp.prepare(192000., centered(Mode::Normal));
+        for (hz, first, second) in [
+            (80., 4.68490, 1.77140),
+            (1000., 7.62515, 8.40217),
+            (4000., 7.65380, 19.88499),
+        ] {
+            amp.reset();
+            let mut sums = [0.; 3];
+            for t in 0..38400 {
+                let (a, b) =
+                    amp.front_end(1e-5 * (std::f64::consts::TAU * hz * t as f64 / 192000.).sin());
+                if t >= 19200 {
+                    for (s, v) in sums.iter_mut().zip([amp.front.v[1], a, b]) {
+                        *s += v * v;
+                    }
+                }
+            }
+            for (s, target) in [(sums[1], first), (sums[2], second)] {
+                let measured = (s / sums[0]).sqrt();
+                assert!(
+                    (measured / target - 1.).abs() < 0.006,
+                    "{hz} {measured} vs {target}"
+                );
+            }
+        }
+    }
+
+    // Continuous-time nodal analysis. Probe each plate-to-grid transfer
+    // separately, then the tone stack and unloaded master from V3b.
+    #[test]
+    fn rectifier_networks_follow_the_selected_ldr_states() {
+        for (mode, refs) in [
+            (
+                Mode::Red,
+                [
+                    (0.016918, 0.046727),
+                    (0.054696, 0.020488),
+                    (0.115595, 0.029375),
+                ],
+            ),
+            (
+                Mode::Vintage,
+                [
+                    (0.016918, 0.093840),
+                    (0.054696, 0.028172),
+                    (0.115595, 0.029845),
+                ],
+            ),
+            (
+                Mode::Clean,
+                [
+                    (0.005085, 0.260850),
+                    (0.007373, 0.101578),
+                    (0.014066, 0.110693),
+                ],
+            ),
+        ] {
+            let mut amp = Recto::default();
+            amp.prepare(
+                192000.,
+                centered(mode),
+                centered(if mode == Mode::Red {
+                    Mode::Vintage
+                } else {
+                    Mode::Red
+                }),
+            );
+            for ((hz, cold, driver), (gain, tone)) in [
+                (80., 0.678594, 0.951881),
+                (1000., 0.680048, 0.979148),
+                (4000., 0.678745, 0.819140),
+            ]
+            .into_iter()
+            .zip(refs)
+            {
+                amp.reset();
+                let mut sums = [(0_f64, 0_f64); 8];
+                for t in 0..38400 {
+                    let (sin, cos) = (std::f64::consts::TAU * hz * t as f64 / 192000.).sin_cos();
+                    let v = amp.tick(1e-5 * sin);
+                    amp.load_master(0.);
+                    if t >= 19200 {
+                        let nodes = [
+                            amp.gain.v[4],
+                            amp.gain.v[0],
+                            amp.coupling.v[2],
+                            amp.coupling.v[0],
+                            amp.clip.v[2],
+                            amp.clip.v[0],
+                            v,
+                            amp.follower,
+                        ];
+                        for ((a, b), v) in sums.iter_mut().zip(nodes) {
+                            *a += v * sin;
+                            *b += v * cos;
+                        }
+                    }
+                }
+                let amps = sums.map(|(a, b)| a.hypot(b));
+                for (pair, target) in amps
+                    .as_chunks::<2>()
+                    .0
+                    .iter()
+                    .zip([gain, cold, driver, tone])
+                {
+                    let measured = pair[0] / pair[1];
+                    assert!(
+                        (measured / target - 1.).abs() < 0.01,
+                        "{mode:?} {hz} {measured} vs {target}"
+                    );
+                }
+            }
+        }
     }
 }

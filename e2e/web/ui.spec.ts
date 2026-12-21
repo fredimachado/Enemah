@@ -16,7 +16,7 @@ test('both gains can be changed in the real editor', async ({page}) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await openPlugin(page);
-  for (const name of ['JCM Gain', 'Rectifier Gain']) {
+  for (const name of ['JCM Lead Gain', 'Rectifier Gain']) {
     const dial = page.getByRole('slider', {name, exact: true}).first();
     const start = await dial.getAttribute('aria-valuetext');
     await dial.focus();

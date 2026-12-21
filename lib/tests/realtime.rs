@@ -15,6 +15,13 @@ fn allocation_free_during_processing_automation_and_reset() {
         p.process(&[&input, &input]);
         for changes in [
             [("rectoGain", 9.), ("jcmPresence", 1.), ("blend", 5.)],
+            [("rectoOrange", 1.), ("orangeGain", 3.), ("jcmChannelA", 1.)],
+            [
+                ("orangeClean", 1.),
+                ("orangePresence", 7.),
+                ("jcmGainA", 10.),
+            ],
+            [("rectoOrange", 0.), ("jcmChannelA", 0.), ("jcmVolumeA", 0.)],
             [("jcmCab", 0.), ("rectoCab", 0.), ("invert", 1.)],
             [("rectoOn", 0.), ("jcmOn", 0.), ("bypass", 1.)],
         ] {

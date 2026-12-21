@@ -16,7 +16,11 @@ test('one guitar reaches both outputs and output trim follows the mix', async ()
 
 test('sessions restore both heads and the blend', async () => {
   const first = await launchHost();
-  const settings = { 'Rectifier Bass': 3, 'JCM Gain': 17, Blend: 79, 'JCM Cab': 0 };
+  const settings = {
+    'Rectifier Bass': 3, 'Rectifier Orange channel': 1, 'Orange Clean mode': 1,
+    'Orange Gain': 6, 'Orange Master': 4, 'JCM Lead Gain': 17,
+    'JCM Channel A': 1, 'JCM Gain A': 7, 'JCM Volume A': 3, Blend: 79, 'JCM Cab': 0,
+  };
   for (const [key, plain] of Object.entries(settings)) await first.parameter(key).set({ plain });
   const state = await first.getState();
   const second = await launchHost();

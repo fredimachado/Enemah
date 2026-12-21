@@ -10,8 +10,8 @@ test('moving Blend all the way to B selects the Marshall', async () => {
 
 test('automation reaches the editor and keyboard reset reaches the host', async () => {
   const plugin = await launchPlugin();
-  await plugin.parameter('JCM Gain').set({plain: 18});
-  const gain = plugin.getByRole('adjustable', { name: 'JCM Gain' });
+  await plugin.parameter('JCM Lead Gain').set({plain: 18});
+  const gain = plugin.getByRole('adjustable', { name: 'JCM Lead Gain' });
   await expect(gain).toHaveValueText('18.0');
   await gain.press('Home');
   await expect(gain).toHaveFocus();

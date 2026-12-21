@@ -1,12 +1,14 @@
 use crate::filters::{Filter, Shape::*, approach, cascade};
 use crate::power::Power;
-use crate::preamp::{Marshall, Panel, Recto, log_pot};
+use crate::preamp::{Marshall, Mode, Panel, Recto, log_pot};
 use soundor::prelude::*;
 
 #[derive(Default, Copy, Clone)]
 struct Controls {
     heads: [Panel; 2],
-    sends: [f64; 2],
+    inactive: Panel,
+    fade: [f64; 2],
+    jcm_send: f64,
     cabs: [f64; 2],
     mix: [f64; 2],
     input: f64,
@@ -19,7 +21,21 @@ fn db(db: f32) -> f64 {
 impl Controls {
     fn read(p: &Parameters) -> Self {
         let norm = |x: f32| x as f64 / 10.;
-        let a = Panel {
+        let orange = Panel {
+            mode: if p.orange_clean {
+                Mode::Clean
+            } else {
+                Mode::Vintage
+            },
+            gain: norm(p.orange_gain),
+            bass: norm(p.orange_bass),
+            middle: norm(p.orange_mid),
+            treble: norm(p.orange_treble),
+            presence: norm(p.orange_presence),
+            master: norm(p.orange_master),
+        };
+        let red = Panel {
+            mode: Mode::Red,
             gain: norm(p.recto_gain),
             bass: norm(p.recto_bass),
             middle: norm(p.recto_mid),
@@ -27,13 +43,31 @@ impl Controls {
             presence: norm(p.recto_presence),
             master: norm(p.recto_master),
         };
+        let (a, inactive) = if p.recto_orange {
+            (orange, red)
+        } else {
+            (red, orange)
+        };
         let b = Panel {
-            gain: norm(p.jcm_gain) * 0.5,
+            mode: if p.jcm_channel_a {
+                Mode::Normal
+            } else {
+                Mode::Lead
+            },
+            gain: if p.jcm_channel_a {
+                norm(p.jcm_gain_a)
+            } else {
+                norm(p.jcm_gain) * 0.5
+            },
             bass: norm(p.jcm_bass),
             middle: norm(p.jcm_mid),
             treble: norm(p.jcm_treble),
             presence: norm(p.jcm_presence),
-            master: norm(p.jcm_master),
+            master: norm(if p.jcm_channel_a {
+                p.jcm_volume_a
+            } else {
+                p.jcm_master
+            }),
         };
         let blend = p.blend as f64 / 100.;
         let (left, right) = match (p.recto_on, p.jcm_on) {
@@ -44,12 +78,21 @@ impl Controls {
         };
         Self {
             heads: [a, b],
-            sends: [log_pot(a.master), log_pot(b.master)],
+            inactive,
+            fade: [1.; 2],
+            jcm_send: log_pot(b.master),
             cabs: [p.recto_cab.into(), p.jcm_cab.into()],
             mix: [left, if p.invert { -right } else { right }],
             input: db(p.input),
             output: db(p.output),
             dry: p.bypass.into(),
+        }
+    }
+    fn orange_presence(&self) -> f64 {
+        if self.heads[0].mode == Mode::Red {
+            self.inactive.presence
+        } else {
+            self.heads[0].presence
         }
     }
     fn smooth(&mut self, target: &Self, k: f64) {
@@ -60,11 +103,34 @@ impl Controls {
         slide(&mut self.input, target.input);
         slide(&mut self.output, target.output);
         slide(&mut self.dry, target.dry);
+        if self.heads[0].mode == target.heads[0].mode {
+            slide(&mut self.inactive.bass, target.inactive.bass);
+            slide(&mut self.inactive.middle, target.inactive.middle);
+            slide(&mut self.inactive.treble, target.inactive.treble);
+            slide(&mut self.inactive.presence, target.inactive.presence);
+        }
         for i in 0..2 {
             slide(&mut self.mix[i], target.mix[i]);
             slide(&mut self.cabs[i], target.cabs[i]);
-            slide(&mut self.sends[i], target.sends[i]);
+
             let (p, q) = (&mut self.heads[i], target.heads[i]);
+            // Fade just this head to zero before rerouting its switches.
+            if p.mode != q.mode {
+                self.fade[i] = (self.fade[i] - 2. * k).max(0.);
+                if self.fade[i] == 0. {
+                    *p = q;
+                    if i == 1 {
+                        self.jcm_send = target.jcm_send;
+                    } else {
+                        self.inactive = target.inactive;
+                    }
+                }
+                continue;
+            }
+            self.fade[i] = (self.fade[i] + 2. * k).min(1.);
+            if i == 1 {
+                slide(&mut self.jcm_send, target.jcm_send);
+            }
             slide(&mut p.gain, q.gain);
             slide(&mut p.bass, q.bass);
             slide(&mut p.middle, q.middle);
@@ -135,19 +201,26 @@ struct Rig {
     factor: usize,
     set: [Panel; 2],
     phase: u8,
+    inactive: Panel,
 }
 impl Rig {
     fn prepare(&mut self, rate: f32, c: &Controls) {
         self.factor = if rate < 64000. { 4 } else { 2 };
         let fs = rate * self.factor as f32;
         self.set = c.heads;
-        self.recto.prepare(fs as f64, self.set[0]);
+        self.inactive = c.inactive;
+        self.recto.prepare(fs as f64, self.set[0], c.inactive);
         self.jcm.prepare(fs as f64, self.set[1]);
         self.images = [0.5098, 0.6013, 0.9, 2.5629]
             .map(|q| Filter::new(fs, (rate as f64 * 0.34).min(16400.), q, Low));
         for (i, h) in self.heads.iter_mut().enumerate() {
             h.prepare(rate, fs, i == 0, self.images);
         }
+        self.heads[0].power.set_master_source(
+            self.recto.source_resistance(),
+            c.heads[0].mode,
+            c.orange_presence(),
+        );
         self.reset();
     }
     fn reset(&mut self) {
@@ -163,12 +236,28 @@ impl Rig {
         self.phase = 0;
     }
     fn tick(&mut self, raw: f32, c: &Controls) -> f32 {
-        if self.phase == 0 {
-            if self.set[0] != c.heads[0] {
-                self.recto.set(c.heads[0]);
+        let change_a = self.set[0].mode != c.heads[0].mode;
+        let change_b = self.set[1].mode != c.heads[1].mode;
+        if self.phase == 0 || change_a || change_b {
+            if self.set[0] != c.heads[0] || self.inactive != c.inactive {
+                self.inactive = c.inactive;
+                self.recto.set(c.heads[0], c.inactive);
+                self.heads[0].power.set_master_source(
+                    self.recto.source_resistance(),
+                    c.heads[0].mode,
+                    c.orange_presence(),
+                );
             }
             if self.set[1] != c.heads[1] {
                 self.jcm.set(c.heads[1]);
+            }
+            if change_a {
+                self.recto.reset();
+                self.heads[0].reset();
+            }
+            if change_b {
+                self.jcm.reset();
+                self.heads[1].reset();
             }
             self.set = c.heads;
             self.recto.flush();
@@ -184,10 +273,13 @@ impl Rig {
         for k in 1..=self.factor {
             let x = 1.5 * cascade(&mut self.images, self.prev + k as f32 * step) as f64;
             let a = self.recto.tick(x);
-            let b = (self.jcm.tick(x) * c.sends[1]).clamp(-13., 13.);
-            for (i, drive) in [a * c.sends[0], b].into_iter().enumerate() {
+            let b = (self.jcm.tick(x) * c.jcm_send).clamp(-13., 13.);
+            for (i, drive) in [a, b].into_iter().enumerate() {
                 let h = &mut self.heads[i];
                 let y = h.power.tick(drive);
+                if i == 0 {
+                    self.recto.load_master(h.power.master_current(a));
+                }
                 // Match the two heads' output levels for the blend. The
                 // fixed calibration sits outside the transformer feedback.
                 let level = if i == 0 { 1. } else { 2. };
@@ -198,7 +290,7 @@ impl Rig {
         let mut mix = 0.;
         for (i, y) in out.into_iter().enumerate() {
             let speaker = cascade(&mut self.heads[i].cabinet, y);
-            mix += c.mix[i] * (y as f64 + c.cabs[i] * (speaker - y) as f64);
+            mix += c.fade[i] * c.mix[i] * (y as f64 + c.cabs[i] * (speaker - y) as f64);
         }
         let wet = (mix * c.output * 0.32).clamp(-1., 1.);
         if !wet.is_finite() {
