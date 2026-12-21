@@ -188,9 +188,10 @@ impl Rig {
             for (i, drive) in [a * c.sends[0], b].into_iter().enumerate() {
                 let h = &mut self.heads[i];
                 let y = h.power.tick(drive);
-                // Orient the second secondary to compensate the extra inversion.
-                let aligned = if i == 0 { y } else { -y };
-                out[i] = cascade(&mut h.decimate, aligned as f32);
+                // Match the two heads' output levels for the blend. The
+                // fixed calibration sits outside the transformer feedback.
+                let level = if i == 0 { 1. } else { 2. };
+                out[i] = cascade(&mut h.decimate, (y * level) as f32);
             }
         }
         self.prev = input;

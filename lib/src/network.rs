@@ -12,6 +12,8 @@
 pub const GND: usize = usize::MAX;
 /// A voltage supplied to `open` and `close` on every sample.
 pub const EXT: usize = usize::MAX - 1;
+/// Optional second voltage source for a capacitor (e.g. the inverter input).
+pub const AUX: usize = usize::MAX - 2;
 
 #[derive(Clone, Copy, Default)]
 struct Cap {
@@ -152,14 +154,24 @@ impl<const N: usize, const C: usize> Net<N, C> {
     /// First half of a sample: what the circuit does on its own.
     #[inline]
     pub fn open(&mut self, ext: f64) {
+        self.open_pair(ext, 0.);
+    }
+
+    #[inline]
+    pub fn open_pair(&mut self, ext: f64, aux: f64) {
+        let voltage = |node| match node {
+            EXT => ext,
+            AUX => aux,
+            _ => 0.,
+        };
         let mut h = self.feed.map(|g| g * ext);
         for cap in &mut self.caps {
             cap.s = cap.g * cap.v + cap.keep * cap.i;
             if cap.a < N {
-                h[cap.a] += cap.s + if cap.b == EXT { cap.g * ext } else { 0. };
+                h[cap.a] += cap.s + cap.g * voltage(cap.b);
             }
             if cap.b < N {
-                h[cap.b] += if cap.a == EXT { cap.g * ext } else { 0. } - cap.s;
+                h[cap.b] += cap.g * voltage(cap.a) - cap.s;
             }
         }
         for (out, row) in self.open.iter_mut().zip(&self.inverse) {
@@ -171,6 +183,15 @@ impl<const N: usize, const C: usize> Net<N, C> {
     /// move every capacitor on by one sample.
     #[inline]
     pub fn close<const PORTS: usize>(&mut self, ext: f64, drawn: [(usize, f64); PORTS]) {
+        self.close_pair(ext, 0., drawn);
+    }
+    #[inline]
+    pub fn close_pair<const PORTS: usize>(
+        &mut self,
+        ext: f64,
+        aux: f64,
+        drawn: [(usize, f64); PORTS],
+    ) {
         self.v = self.open;
         for (node, amps) in drawn {
             if amps != 0. {
@@ -182,6 +203,7 @@ impl<const N: usize, const C: usize> Net<N, C> {
         let at = |node: usize, v: &[f64; N]| match node {
             GND => 0.,
             EXT => ext,
+            AUX => aux,
             n => v[n],
         };
         for cap in &mut self.caps {

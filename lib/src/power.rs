@@ -1,22 +1,133 @@
 //! Reduced long-tailed pair, grid blocking and push-pull output stage.
 //! The transformer reflects the nominal secondary load into the primary.
 //! All voltages are in volts and all currents in amperes.
-use crate::network::{GND, Net};
+use crate::network::{AUX, EXT, GND, Net};
 use crate::preamp::Rc;
 use crate::triode::grid;
+
+// 4100-60-02 sheet 2. V3 shares one cathode, so either triode's
+// current changes both grid-to-cathode voltages through the tail.
+#[derive(Default)]
+struct Inverter {
+    tail: Net<5, 4>,
+    idle: [f64; 2],
+    drive: [f64; 2],
+    last: [f64; 2],
+    load: [[f64; 2]; 2],
+}
+
+// Solve I = K max(E,0)^1.5 for both sections simultaneously, where
+// E = Vgk + Vpk/mu = open - load * I. Newton's Jacobian is 2 x 2.
+fn pair(open: [f64; 2], load: [[f64; 2]; 2], mut i: [f64; 2]) -> [f64; 2] {
+    for _ in 0..8 {
+        let row = |k: usize| {
+            let e = (open[k] - load[k][0] * i[0] - load[k][1] * i[1]).max(0.);
+            let slope = 0.00188 * e.sqrt();
+            (slope * e - i[k], 1.5 * slope)
+        };
+        let (x, g) = row(0);
+        let (y, h) = row(1);
+        if x.abs() + y.abs() < 1e-13 {
+            break;
+        }
+        let a = 1. + g * load[0][0];
+        let b = g * load[0][1];
+        let c = h * load[1][0];
+        let d = 1. + h * load[1][1];
+        let det = a * d - b * c;
+        i[0] += (d * x - b * y) / det;
+        i[1] += (a * y - c * x) / det;
+    }
+    i
+}
+impl Inverter {
+    fn prepare(&mut self, fs: f64, plates: &Net<4, 5>) {
+        // 0: R19/R18 junction, 1/2: grids, 3: bottom of tail,
+        // 4: intermediate node of the head-only 4k7/22n leg.
+        let n = &mut self.tail;
+        n.begin(fs);
+        n.capacitor(0, AUX, 1, 22e-9);
+        n.resistor(1, 0, 1e6);
+        n.resistor(2, 0, 1e6);
+        n.capacitor(1, 2, 3, 100e-9);
+        n.resistor(0, 3, 15e3);
+        n.resistor(3, EXT, 47e3);
+        n.capacitor(2, 3, EXT, 100e-12);
+        n.resistor(3, GND, 4700.);
+        n.resistor(3, 4, 4700.);
+        n.capacitor(3, 4, GND, 22e-9);
+        n.finish();
+        // At DC both grids follow node 0. Only R19 (1k) biases
+        // the grids, while the entire tail subtracts from Vpk.
+        let shared = 1000. + (1000. + 15e3 + 4700. / 1.1) / 100.;
+        let dc = [[shared + 820., shared], [shared, shared + 1000.]];
+        self.idle = pair([3.7; 2], dc, [0.001; 2]);
+        self.last = self.idle;
+        for (k, row) in dc.iter().enumerate() {
+            let common = 1.01 * (n.z(0, 0) + 1000.) - n.z(k + 1, 0);
+            self.drive[k] = 3.7;
+            for (j, &dc_load) in row.iter().enumerate() {
+                let z = common + plates.z(k, j) / 100.;
+                self.load[k][j] = z;
+                self.drive[k] += (z - dc_load) * self.idle[j];
+            }
+        }
+    }
+    fn solve(&mut self, x: f64, tap: f64, bias: f64, p: &Net<4, 5>) -> Drive {
+        let n = &mut self.tail;
+        n.open_pair(tap, x);
+        let open: [f64; 2] = std::array::from_fn(|k| {
+            self.drive[k] + n.idle(k + 1) - 1.01 * n.idle(0) + p.idle(k) / 100.
+        });
+        let mut drawn = [0.; 2];
+        let mut result = Drive::default();
+        // A conducting output grid also pulls on V3 through C9 or C10.
+        // Re-solve only during blocking. Neither capacitor advances here.
+        for _ in 0..5 {
+            let loaded = std::array::from_fn(|k| {
+                open[k] - (p.z(k, 2) * drawn[0] + p.z(k, 3) * drawn[1]) / 100.
+            });
+            self.last = pair(loaded, self.load, self.last);
+            result.plate = std::array::from_fn(|k| self.last[k] - self.idle[k]);
+            let [a, b] = result.plate;
+            for k in 0..2 {
+                let j = k + 2;
+                let v = p.idle(j) - a * p.z(j, 0) - b * p.z(j, 1) - drawn[1 - k] * p.z(j, 3 - k);
+                // Two 5881s per side, each behind a 1k5 grid stopper.
+                let (vg, ig) = grid(v, 2. * p.z(j, j) + 1500., bias);
+                result.grids[k] = vg;
+                result.grid_current[k] = 2. * ig;
+            }
+            let [ia, ib] = result.grid_current;
+            if (ia - drawn[0]).abs() + (ib - drawn[1]).abs() < 1e-10 {
+                break;
+            }
+            drawn = result.grid_current;
+        }
+        result
+    }
+}
+
+#[derive(Default)]
+struct Drive {
+    grids: [f64; 2],
+    plate: [f64; 2],
+    grid_current: [f64; 2],
+}
 
 #[derive(Default)]
 pub struct Power {
     plates: Net<4, 5>,
     input: Rc,
-    nfb: Rc,
+    inverter: Inverter,
+    screen_sag: f64,
+    screen_alpha: f64,
     flux: Rc,
     leakage: Rc,
     banks: f64,
     primary: f64,
     bias: f64,
     rail: f64,
-    tail_current: f64,
     supply_r: f64,
     supply_alpha: f64,
     sag: f64,
@@ -25,25 +136,28 @@ pub struct Power {
 
 impl Power {
     pub fn prepare(&mut self, fs: f64, recto: bool) {
-        let (loads, leak, cap, across, tail, rk) = if recto {
+        let (loads, leak, cap, across) = if recto {
             self.banks = 3.;
             self.primary = 1250.;
             self.bias = 51.;
             self.rail = 470.;
             self.supply_r = 65.;
-            ([82e3, 90e3], 220e3, 120e-12, 75e-12, 10e3, 470.)
+            ([82e3, 90e3], 220e3, 120e-12, 75e-12)
         } else {
             self.banks = 2.;
             self.primary = 1750.;
             self.bias = 50.;
             self.rail = 455.;
             self.supply_r = 95.;
-            ([82e3, 100e3], 150e3, 100e-12, 100e-12, 15e3, 1000.)
+            ([82e3, 100e3], 150e3, 100e-12, 100e-12)
         };
-        self.supply_alpha = 1. - (-1. / (fs * self.supply_r * 220e-6)).exp();
-        self.tail_current = if recto { 0.0032 } else { 0.00235 };
-        self.input.set(fs, 1e6, if recto { 20e-9 } else { 22e-9 });
-        self.nfb.set(fs, 4700., 22e-9);
+        let reservoir = if recto { 220e-6 } else { 100e-6 };
+        self.supply_alpha = 1. - (-1. / (fs * self.supply_r * reservoir)).exp();
+        if recto {
+            self.input.set(fs, 1e6, 20e-9);
+        } else {
+            self.screen_alpha = 1. - (-1. / (fs * 100. * 50e-6)).exp();
+        }
         self.flux.set(fs, 1., 1. / (std::f64::consts::TAU * 35.));
         self.leakage
             .set(fs, 1., 1. / (std::f64::consts::TAU * 14500.));
@@ -52,7 +166,9 @@ impl Power {
         for (i, r) in loads.into_iter().enumerate() {
             n.resistor(i, GND, r);
             // Small-signal plate resistance with the common cathode bootstrapped.
-            n.resistor(i, GND, 62e3 + 2. * (tail + rk));
+            if recto {
+                n.resistor(i, GND, 62e3 + 2. * (10e3 + 470.));
+            }
             n.capacitor(i, i, i + 2, 47e-9);
             n.resistor(i + 2, GND, leak);
             if i == 0 || recto {
@@ -65,33 +181,73 @@ impl Power {
             n.capacitor(4, 0, 1, across);
         }
         n.finish();
+        if !recto {
+            self.inverter.prepare(fs, n);
+        }
     }
 
     #[inline]
     pub fn tick(&mut self, x: f64) -> f64 {
-        let v = self.input.high(x) - self.feedback;
-        // Differential pair with finite tail current. The zero-input derivative
-        // of each side is gm/2. Full steering cuts one side off.
-        let u = v * 0.00165 / self.tail_current;
-        let steer = 0.5 * self.tail_current * u / (1. + u * u).sqrt();
-        let n = &mut self.plates;
-        n.open(0.);
-        let drive = |j: usize| {
-            let volts = n.idle(j) + steer * (n.z(j, 1) - n.z(j, 0));
-            // Parallel valves behind individual 1k5 grid stoppers.
-            let (vg, ig) = grid(volts, n.z(j, j) * self.banks + 1500., self.bias);
-            (vg, self.banks * ig)
+        let recto = self.banks == 3.;
+        let (swing, extra) = if recto {
+            let v = self.input.high(x);
+            // Differential pair with finite tail current. The zero-input derivative
+            // of each side is gm/2. Full steering cuts one side off.
+            let u = v * 0.00165 / 0.0032;
+            let steer = 0.5 * 0.0032 * u / (1. + u * u).sqrt();
+            let n = &mut self.plates;
+            n.open(0.);
+            let drive = |j: usize| {
+                let volts = n.idle(j) + steer * (n.z(j, 1) - n.z(j, 0));
+                // Parallel valves behind individual 1k5 grid stoppers.
+                let (vg, ig) = grid(volts, n.z(j, j) * self.banks + 1500., self.bias);
+                (vg, self.banks * ig)
+            };
+            let (a, ia) = drive(2);
+            let (b, ib) = drive(3);
+            n.close(0., [(0, steer), (1, -steer), (2, ia), (3, ib)]);
+            self.output_stage([a, b])
+        } else {
+            self.plates.open(0.);
+            // Predict and correct VL1 inside the sample. Trial evaluations
+            // never advance a capacitor, transformer or reservoir.
+            let mut tap = self.feedback;
+            let mut trial = self.inverter.solve(x, tap, self.bias, &self.plates);
+            let mut stage = self.output_stage(trial.grids);
+            for _ in 0..2 {
+                let (mut flux, mut leakage) = (self.flux, self.leakage);
+                let next = leakage.low(flux.high(2. * stage.0)) * (4. / self.primary).sqrt();
+                if (next - tap).abs() < 1e-10 {
+                    break;
+                }
+                tap = next;
+                trial = self.inverter.solve(x, tap, self.bias, &self.plates);
+                stage = self.output_stage(trial.grids);
+            }
+            let [a, b] = trial.plate;
+            let [ia, ib] = trial.grid_current;
+            self.inverter.tail.close_pair(tap, x, [(0, -a - b)]);
+            self.plates.close(0., [(0, a), (1, b), (2, ia), (3, ib)]);
+            stage
         };
-        let (a, ia) = drive(2);
-        let (b, ib) = drive(3);
-        n.close(0., [(0, steer), (1, -steer), (2, ia), (3, ib)]);
-        // Class AB. Estimate screen droop from the previous reservoir state.
-        // Smooth the cutoff of each bank separately, before differencing.
+        self.advance(swing, extra)
+    }
+    fn output_stage(&self, [a, b]: [f64; 2]) -> (f64, f64) {
         let recto = self.banks == 3.;
         let offset = if recto { 12. } else { 10. };
         let supply = self.rail - self.sag;
         let current = |vg: f64| {
-            let e = vg + offset - 0.08 * self.sag;
+            let e = if recto {
+                vg + offset - 0.08 * self.sag
+            } else {
+                // Estimate screen current at 8% of plate current. Each
+                // screen has its own 470 ohms downstream of the shared R35.
+                let u =
+                    vg + offset - ((self.bias + offset) / self.rail) * (self.sag + self.screen_sag);
+                let over = u.max(0.);
+                let screen = 0.08 * 0.00076 * (over * over.sqrt() - 10. * 10_f64.sqrt());
+                u - ((self.bias + offset) / self.rail) * 470. * screen
+            };
             let e = 0.5 * (e + (e * e + 0.36).sqrt());
             self.banks * 0.00076 * e * e.sqrt()
         };
@@ -103,6 +259,16 @@ impl Power {
         let q = (volts / headroom).powi(4);
         let swing = volts / (1. + q).sqrt().sqrt();
         let extra = (i1 + i2 - 2. * current(0.)).max(0.);
+        (swing, extra)
+    }
+    fn advance(&mut self, swing: f64, extra: f64) -> f64 {
+        let recto = self.banks == 3.;
+        if !recto {
+            self.screen_sag += self.screen_alpha * (100. * 0.08 * extra - self.screen_sag);
+            if self.screen_sag < 1e-18 {
+                self.screen_sag = 0.;
+            }
+        }
         let drop = (extra * self.supply_r).min(0.22 * self.rail);
         self.sag += self.supply_alpha * (drop - self.sag);
         if self.sag < 1e-18 {
@@ -110,9 +276,8 @@ impl Power {
         }
         let primary = self.leakage.low(self.flux.high(2. * swing));
         if !recto {
-            // 4 ohm tap, R17/R6, with the head's extra 4k7 / 22n branch.
-            let tap = primary * (4. / 1750_f64).sqrt();
-            self.feedback = (tap + self.nfb.low(tap)) * 0.045;
+            // VL1 takes feedback from the 4 ohm tap.
+            self.feedback = primary * (4. / self.primary).sqrt();
         }
         primary / (2. * (self.rail - 45.))
     }
@@ -122,11 +287,14 @@ impl Power {
         self.feedback = 0.;
         self.flux.reset();
         self.leakage.reset();
-        self.nfb.reset();
+        self.inverter.tail.reset();
+        self.inverter.last = self.inverter.idle;
+        self.screen_sag = 0.;
         self.input.reset();
     }
     pub fn flush(&mut self) {
         self.plates.flush();
+        self.inverter.tail.flush();
     }
 }
 #[cfg(test)]
@@ -147,6 +315,42 @@ mod tests {
     }
 
     #[test]
+    fn jcm_bias_and_closed_loop_gain_match_linear_analysis() {
+        let mut amp = Power::default();
+        amp.prepare(192000., false);
+        // DC KCL with C7..C15 open and a 370 V inverter supply.
+        let [a, b] = amp.inverter.idle;
+        assert!((a - 0.00099075).abs() < 1e-8 && (b - 0.00086765).abs() < 1e-8);
+        // Continuous-time nodal analysis, V3 linearized at that bias.
+        // Magnitudes at the output grids, feedback junction and primary.
+        for (hz, targets) in [
+            (80., [11.220, 11.960, 0.6152, 0.16047]),
+            (1000., [12.325, 13.121, 0.5567, 0.19167]),
+            (3000., [14.332, 15.316, 0.4851, 0.21912]),
+            (8000., [15.268, 16.771, 0.4449, 0.21039]),
+        ] {
+            amp.reset();
+            let mut sum = [0.; 4];
+            for t in 0..38400 {
+                let y = amp.tick(0.001 * (TAU * hz * t as f64 / 192000.).sin());
+                if t >= 19200 {
+                    let nodes = [amp.plates.v[2], amp.plates.v[3], amp.inverter.tail.v[3], y];
+                    for (s, v) in sum.iter_mut().zip(nodes) {
+                        *s += v * v;
+                    }
+                }
+            }
+            for (s, target) in sum.into_iter().zip(targets) {
+                let gain = (s / 9600.).sqrt() * 1000.;
+                assert!(
+                    (gain / target - 1.).abs() < 0.005,
+                    "{hz} {gain} vs {target}"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn each_output_stage_compresses_and_recovers() {
         for recto in [true, false] {
             let mut amp = Power::default();
@@ -159,6 +363,15 @@ mod tests {
             assert!(drop > 2. && drop < 100.);
             assert_eq!(amp.feedback == 0., recto);
             drive(&mut amp, 400., 0.);
+            if !recto {
+                // C8 returns through the 1M grid network. Account for
+                // the resulting common-mode tail after hard clipping.
+                assert!(amp.sag < drop * 0.002);
+                assert!(amp.screen_sag < 0.01);
+                for _ in 0..7 {
+                    drive(&mut amp, 400., 0.);
+                }
+            }
             assert!(amp.sag < 0.01);
             amp.reset();
             assert_eq!(drive(&mut amp, 400., 0.05), quiet);
