@@ -98,8 +98,8 @@ export default defineSoundorConfig({
     defaultLayout: 'guitar',
     tail: {mode: 'fixed', seconds: 1},
   },
-  editor: { width: 1100, height: 860, resizable: true,
-    minWidth: 880, minHeight: 688, maxWidth: 1650, maxHeight: 1290 },
+  editor: { width: 1200, height: 900, resizable: true,
+    minWidth: 960, minHeight: 720, maxWidth: 1800, maxHeight: 1350 },
   runtimes: [vst3Runtime(), webRuntime()],
   native: {
     streams: { inputPeak: { type: 'float32' }, outputPeak: { type: 'float32' } },

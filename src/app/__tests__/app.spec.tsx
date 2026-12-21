@@ -27,7 +27,6 @@ test('every host parameter has a named control', async () => {
     for (const param of Object.values(p)) {
       if (jcmPanel.has(param.id) !== jcm) continue;
       if (alignment.has(param.id)) continue;
-      if (/^(recto|jcm)Out/.test(param.id)) continue;
       const role = ({boolean: 'togglebutton', choice: 'radiogroup', float32: 'adjustable'} as const)[param.info.type];
       expect(screen.getByRole(role, { name: param.info.label, exact: true })).toBeDefined();
     }
@@ -36,8 +35,7 @@ test('every host parameter has a named control', async () => {
   expect(button('Alignment')).toBeDefined();
   expect(dial('Rectifier Delay')).toBeDefined();
   expect(dial('JCM Delay')).toBeDefined();
-  for (const [bank, name] of [['A','Rectifier'], ['B','JCM']]) {
-    await user.click(screen.getByRole('radio', { name: bank, exact: true }));
+  for (const name of ['Rectifier', 'JCM']) {
     expect(dial(`${name} Output Low Cut`)).toBeDefined();
     expect(dial(`${name} Output High Cut`)).toBeDefined();
   }

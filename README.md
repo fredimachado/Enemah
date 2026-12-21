@@ -30,7 +30,7 @@ Select **A / Recto** or **B / JCM** at the bottom and turn on **Input EQ** for t
 
 Choose Peaking, Low Shelf or High Shelf. Drag the graph marker to set frequency and gain, and scroll over it to adjust Q. The faint curve shows the other head. Low Cut, High Cut and Definition also act before distortion. Positive Definition tilts the guitar toward the highs around a 1 kHz pivot.
 
-In **Output** on the far right, choose **A** for the Rectifier, **B** for the JCM or **Mix** for the combined sound. This selector is independent of Input EQ. All three pairs of cuts can run at once. The amp cuts follow each cabinet and work with Cab off too. Mix filters the final blend on both channels.
+Use **Low Cut** and **High Cut** beside each cabinet to filter that amp before the blend. The cuts follow the cabinet and work with Cab off too. **Mix Output** at the bottom right filters the final blend on both channels. All three pairs of cuts can run at once.
 
 Low Cut rolls off lows below the selected frequency (20 Hz to 1 kHz), and High Cut rolls off highs (1 to 20 kHz). Both use 6 dB/octave slopes. Press Home on a knob to turn that cut off. Only **Enemah Live** starts with input EQs and output cuts enabled.
 

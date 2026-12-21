@@ -38,6 +38,14 @@ const goldFace = {
   size: {borderHairline: 3},
 } as const;
 
+const marshallCabFace = {
+  ...goldFace,
+  components: {Knob: {
+    label: {fontSize: 13, fontWeight: 'bold', marginTop: 1},
+    value: {fontSize: 13, color: '#202328', marginTop: 1},
+  }},
+} as const;
+
 // Left to right looking at the active row, with the loop bypassed.
 const redModern = [
   [p.rectoMaster, 'Master'], [p.rectoPresence, 'Presence'], [p.rectoBass, 'Bass'],
@@ -90,7 +98,7 @@ function Head({ recto }: { recto: boolean }) {
   const orange = useParameter(p.rectoOrange);
   const clean = useParameter(p.orangeClean);
   const channelA = useParameter(p.jcmChannelA);
-  const height = recto ? 308 : 188;
+  const height = recto ? 308 : 228;
   const accent = recto ? 'coral' : 'lime';
   return (
     <View style={[s.head, {height}]}>
@@ -135,6 +143,11 @@ function Head({ recto }: { recto: boolean }) {
         <Toggle parameter={cab} label="CAB ON" offLabel="CAB OFF" accessibilityLabel={cab.info.label}
           style={s.switch} color={accent} />
       </View>
+      <ThemeProvider theme={recto ? face : marshallCabFace}>
+        <View style={[s.ampCuts, {opacity: active ? 1 : 0.56}]}>
+          <OutputCuts target={recto ? 'recto' : 'jcm'} />
+        </View>
+      </ThemeProvider>
     </View>
   );
 }
@@ -150,28 +163,18 @@ function Meter({ input }: { input: boolean }) {
   );
 }
 
-const outputBanks = {
+const cuts = {
   recto: [p.rectoOutLowCut, p.rectoOutHighCut],
   jcm: [p.jcmOutLowCut, p.jcmOutHighCut],
   mix: [p.outLowCut, p.outHighCut],
 } as const;
 
-function OutputPanel() {
-  const [bank, setBank] = useState<keyof typeof outputBanks>('mix');
-  const [low, high] = outputBanks[bank];
-  return (
-    <View style={s.cuts}>
-      <Text style={s.caption}>OUTPUT</Text>
-      <SegmentedControl<keyof typeof outputBanks> label="Output filters" value={bank} onChange={setBank}
-        size="sm" fill styles={{segment: {minWidth: 0, paddingHorizontal: 2}}} options={[
-          {value: 'recto', label: 'A', hint: 'Rectifier output'},
-          {value: 'jcm', label: 'B', hint: 'JCM output'},
-          {value: 'mix', label: 'Mix', hint: 'Combined output'},
-        ]} />
-      <Knob key={low.id} parameter={low} label="Low Cut" accessibilityLabel={low.info.label} size="sm" resetOnHome />
-      <Knob key={high.id} parameter={high} label="High Cut" accessibilityLabel={high.info.label} size="sm" resetOnHome />
-    </View>
-  );
+function OutputCuts({ target }: {target: keyof typeof cuts}) {
+  const [low, high] = cuts[target];
+  return <>
+    <Knob parameter={low} label="Low Cut" accessibilityLabel={low.info.label} size="sm" resetOnHome />
+    <Knob parameter={high} label="High Cut" accessibilityLabel={high.info.label} size="sm" resetOnHome />
+  </>;
 }
 
 const mixTheme = {
@@ -221,7 +224,10 @@ function Mix() {
       <View style={s.rule} />
       {page === 'eq' ? <InputEqPanel /> : <AlignmentPanel />}
       <View style={s.rule} />
-      <OutputPanel />
+      <View style={s.cuts}>
+        <Text style={s.caption}>MIX OUTPUT</Text>
+        <OutputCuts target="mix" />
+      </View>
     </View>
   );
 }
@@ -287,8 +293,8 @@ const s = StyleSheet.create({
   header: {height: 70, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 8},
   meter: {flexDirection: 'row', alignItems: 'center', gap: 14},
   caption: {color: '#e8e8e0', fontSize: 12, fontWeight: 'bold', letterSpacing: 1.4},
-  head: {width: 1060, height: 188, flexDirection: 'row', alignItems: 'center'},
-  plate: {position: 'absolute', width: 1060, height: 188, left: 0, top: 0},
+  head: {width: 1160, flexDirection: 'row', alignItems: 'center'},
+  plate: {position: 'absolute', width: 1160, left: 0, top: 0},
   nameplate: {width: 203, alignItems: 'center', gap: 5},
   modeCaption: {fontSize: 10, fontWeight: 'bold', letterSpacing: 1.3, color: '#e3c6ad', marginTop: 6},
   channel: {fontSize: 12, fontWeight: 'bold', letterSpacing: 1.3},
@@ -305,7 +311,8 @@ const s = StyleSheet.create({
   number: {position: 'absolute', width: 20, textAlign: 'center', lineHeight: 14, fontSize: 11,
     fontWeight: 'bold', color: '#211e18'},
   controls: {width: 712, flexDirection: 'row', justifyContent: 'space-evenly', alignItems: 'center'},
-  cab: {width: 145, alignItems: 'center', gap: 10},
+  cab: {width: 135, alignItems: 'center', gap: 10},
+  ampCuts: {width: 110, alignItems: 'center', justifyContent: 'space-evenly', height: '100%'},
   mix: {height: 244, backgroundColor: '#20252a', borderRadius: 5, flexDirection: 'row',
     alignItems: 'center', justifyContent: 'space-evenly'},
   rule: {height: 206, width: 1, backgroundColor: '#494f54'},
@@ -313,5 +320,5 @@ const s = StyleSheet.create({
   balance: {alignItems: 'center', gap: 1},
   ratio: {fontSize: 11, color: '#d4d6d5', textAlign: 'center'},
   routing: {alignItems: 'center', height: 224, justifyContent: 'space-between'},
-  cuts: {alignItems: 'center', width: 110, height: 224, justifyContent: 'space-between'},
+  cuts: {alignItems: 'center', width: 110, height: 204, justifyContent: 'space-between'},
 });

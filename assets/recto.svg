@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="308" viewBox="0 0 1060 308">
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="308" viewBox="0 0 1160 308">
   <defs>
     <linearGradient id="metal" x2="0%" y2="100%">
       <stop stop-color="#e1e5e4"/><stop offset=".04" stop-color="#a8b0b3"/>
@@ -9,13 +9,13 @@
     </linearGradient>
     <g id="bolt"><circle r="6" fill="#16191c" stroke="#ffffff" stroke-opacity=".42"/><circle r="4.6" fill="url(#edge)"/><path stroke="#101113" stroke-width="1.8" d="M-3 2L3 -2"/></g>
   </defs>
-  <rect x=".5" y=".5" width="1059" height="307" rx="6" fill="url(#metal)" stroke="#a8b0b3"/>
+  <rect x=".5" y=".5" width="1159" height="307" rx="6" fill="url(#metal)" stroke="#a8b0b3"/>
   <path fill="url(#edge)" d="M6 1H198V307H6Q1 307 1 302V6Q1 1 6 1Z"/>
   <path fill="#e34027" d="M198 1h5v306h-5z"/>
   <path stroke="#000" stroke-opacity=".22" d="M915 23v262"/>
   <path stroke="#fff" stroke-opacity=".45" d="M916 23v262"/>
   <use href="#bolt" x="15" y="15"/><use href="#bolt" x="15" y="293"/>
-  <use href="#bolt" x="1045" y="15"/><use href="#bolt" x="1045" y="293"/>
+  <use href="#bolt" x="1145" y="15"/><use href="#bolt" x="1145" y="293"/>
   <path stroke="#131619" stroke-opacity=".3" d="M222 154h671"/>
   <path stroke="#fff" stroke-opacity=".55" d="M222 155h671"/>
 </svg>
