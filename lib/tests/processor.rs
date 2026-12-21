@@ -1,0 +1,146 @@
+use plugin::PluginProcessor;
+use soundor::testing::TestProcessor;
+use std::f32::consts::TAU;
+
+fn riff(n: usize) -> Vec<f32> {
+    (0..n)
+        .map(|i| {
+            let t = TAU * i as f32 / 48000.;
+            0.13 * (t * 110.).sin() + 0.08 * (t * 164.81).sin() + 0.04 * (t * 880.).sin()
+        })
+        .collect()
+}
+
+fn render(x: &[f32], args: &[(&str, f64)]) -> Vec<f32> {
+    let mut builder = TestProcessor::<PluginProcessor>::new()
+        .named_layout("mono")
+        .sample_rate(48000.);
+    for &(k, v) in args {
+        builder = builder.parameter(k, v);
+    }
+    builder.build().process(&[x]).remove(0)
+}
+fn rms(x: &[f32]) -> f32 {
+    (x.iter().map(|v| v * v).sum::<f32>() / x.len() as f32).sqrt()
+}
+
+#[test]
+fn parallel_mix_is_the_weighted_sum_of_two_complete_independent_rigs() {
+    let x = riff(4096);
+    let a = render(&x, &[("jcmOn", 0.), ("blend", 100.)]);
+    let b = render(&x, &[("rectoOn", 0.), ("blend", 0.)]);
+    assert_eq!(
+        a,
+        render(&x, &[("blend", 0.), ("jcmGain", 20.), ("jcmCab", 0.)])
+    );
+    assert_eq!(
+        b,
+        render(&x, &[("blend", 100.), ("rectoGain", 10.), ("rectoCab", 0.)])
+    );
+    assert!(rms(&a) > 0.02 && rms(&b) > 0.02);
+    let xy = a.iter().zip(&b).map(|(x, y)| x * y).sum::<f32>();
+    assert!(xy > 0., "opposite dominant polarity");
+    for polarity in [0., 1.] {
+        let mix = render(&x, &[("blend", 37.), ("invert", polarity)]);
+        for i in 0..x.len() {
+            let expected = 0.63 * a[i] + (1. - 2. * polarity as f32) * 0.37 * b[i];
+            assert!((mix[i] - expected).abs() < 1e-6);
+        }
+    }
+    assert_eq!(
+        render(&x, &[("rectoOn", 0.), ("jcmOn", 0.)]),
+        vec![0.; x.len()]
+    );
+}
+
+#[test]
+fn bypass_is_dry_and_output_trim_is_linear_after_the_amps() {
+    let x = riff(2048);
+    assert_eq!(
+        render(&x, &[("bypass", 1.), ("input", 20.), ("output", -36.)]),
+        x
+    );
+    let a = render(&x, &[]);
+    let b = render(&x, &[("output", -20.)]);
+    assert!((rms(&b) / rms(&a) - 0.1).abs() < 1e-5);
+}
+
+#[test]
+fn every_panel_control_changes_its_signal_and_zero_master_mutes() {
+    let x = riff(4096);
+    for (key, mix) in [("recto", 0.), ("jcm", 100.)] {
+        let base = render(&x, &[("blend", mix)]);
+        for knob in ["Gain", "Bass", "Mid", "Treble", "Presence", "Master", "Cab"] {
+            let id = format!("{key}{knob}");
+            let y = render(&x, &[("blend", mix), (&id, 0.)]);
+            assert!(
+                y.iter().zip(&base).any(|(a, b)| (a - b).abs() > 0.001),
+                "{id}"
+            );
+            if knob == "Master" {
+                assert_eq!(rms(&y), 0.);
+            }
+        }
+    }
+}
+
+#[test]
+fn dry_amps_return_to_silence_after_a_burst() {
+    let mut burst = riff(4800);
+    burst.resize(52800, 0.);
+    for mix in [0., 100.] {
+        let out = render(&burst, &[("blend", mix)]);
+        assert!(rms(&out[..4800]) > 0.01);
+        assert!(
+            rms(&out[28800..]) < 1e-5,
+            "{mix} tail {}",
+            rms(&out[28800..])
+        );
+    }
+}
+
+#[test]
+fn channels_reset_block_boundaries_and_extremes() {
+    let x = riff(3003);
+    for rate in [44100., 48000., 96000., 192000.] {
+        let make = |block| {
+            TestProcessor::<PluginProcessor>::new()
+                .named_layout("stereo")
+                .sample_rate(rate)
+                .block_size(block)
+                .build()
+        };
+        let mut p = make(127);
+        p.process_silence(0);
+        let silence = vec![0.; x.len()];
+        let y = p.process(&[&x, &silence]);
+        assert_eq!(y[1], silence);
+        assert_eq!(y, make(1).process(&[&x, &silence]));
+        p.reset();
+        assert_eq!(y, p.process(&[&x, &silence]));
+        for max in [true, false] {
+            for side in ["recto", "jcm"] {
+                for knob in ["Gain", "Bass", "Mid", "Treble", "Presence", "Master"] {
+                    let id = format!("{side}{knob}");
+                    let full = if id == "jcmGain" { 20. } else { 10. };
+                    p.set_parameter(&id, if max { full } else { 0. });
+                }
+            }
+            p.set_parameter("input", if max { 24. } else { -24. });
+            p.set_parameter("output", if max { 12. } else { -36. });
+            let hard: Vec<_> = (0..10000)
+                .map(|i| if i % 300 < 150 { 1. } else { -1. })
+                .collect();
+            let y = p.process(&[&hard, &hard]);
+            assert!(y.iter().flatten().all(|v| v.is_finite() && v.abs() <= 1.));
+            if max {
+                assert!(rms(&y[0]) > 0.04);
+            }
+        }
+    }
+    let mut mono = TestProcessor::<PluginProcessor>::new()
+        .named_layout("guitar")
+        .build();
+    let mix = mono.process(&[x]);
+    assert_eq!(mix[0], mix[1]);
+}

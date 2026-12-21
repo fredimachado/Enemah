@@ -1,0 +1,266 @@
+use crate::filters::{Filter, Shape::*, approach, cascade};
+use crate::power::Power;
+use crate::preamp::{Marshall, Panel, Recto, log_pot};
+use soundor::prelude::*;
+
+#[derive(Default, Copy, Clone)]
+struct Controls {
+    heads: [Panel; 2],
+    sends: [f64; 2],
+    cabs: [f64; 2],
+    mix: [f64; 2],
+    input: f64,
+    output: f64,
+    dry: f64,
+}
+fn db(db: f32) -> f64 {
+    10f64.powf(db as f64 / 20.)
+}
+impl Controls {
+    fn read(p: &Parameters) -> Self {
+        let norm = |x: f32| x as f64 / 10.;
+        let a = Panel {
+            gain: norm(p.recto_gain),
+            bass: norm(p.recto_bass),
+            middle: norm(p.recto_mid),
+            treble: norm(p.recto_treble),
+            presence: norm(p.recto_presence),
+            master: norm(p.recto_master),
+        };
+        let b = Panel {
+            gain: norm(p.jcm_gain) * 0.5,
+            bass: norm(p.jcm_bass),
+            middle: norm(p.jcm_mid),
+            treble: norm(p.jcm_treble),
+            presence: norm(p.jcm_presence),
+            master: norm(p.jcm_master),
+        };
+        let blend = p.blend as f64 / 100.;
+        let (left, right) = match (p.recto_on, p.jcm_on) {
+            (true, true) => (1. - blend, blend),
+            (true, false) => (1., 0.),
+            (false, true) => (0., 1.),
+            (false, false) => (0., 0.),
+        };
+        Self {
+            heads: [a, b],
+            sends: [log_pot(a.master), log_pot(b.master)],
+            cabs: [p.recto_cab.into(), p.jcm_cab.into()],
+            mix: [left, if p.invert { -right } else { right }],
+            input: db(p.input),
+            output: db(p.output),
+            dry: p.bypass.into(),
+        }
+    }
+    fn smooth(&mut self, target: &Self, k: f64) {
+        let slide = |v: &mut f64, to: f64| {
+            let d = to - *v;
+            *v = if d.abs() < 1e-7 { to } else { *v + k * d };
+        };
+        slide(&mut self.input, target.input);
+        slide(&mut self.output, target.output);
+        slide(&mut self.dry, target.dry);
+        for i in 0..2 {
+            slide(&mut self.mix[i], target.mix[i]);
+            slide(&mut self.cabs[i], target.cabs[i]);
+            slide(&mut self.sends[i], target.sends[i]);
+            let (p, q) = (&mut self.heads[i], target.heads[i]);
+            slide(&mut p.gain, q.gain);
+            slide(&mut p.bass, q.bass);
+            slide(&mut p.middle, q.middle);
+            slide(&mut p.treble, q.treble);
+            slide(&mut p.presence, q.presence);
+            slide(&mut p.master, q.master);
+        }
+    }
+}
+
+#[derive(Default)]
+struct Branch {
+    power: Power,
+    decimate: [Filter; 4],
+    cabinet: [Filter; 8],
+}
+impl Branch {
+    fn prepare(&mut self, rate: f32, fast: f32, recto: bool, band: [Filter; 4]) {
+        self.power.prepare(fast as f64, recto);
+        self.decimate = band;
+        // Temporary minimum-phase 4x12 approximations, including the mic roll-off.
+        let (res, low, mid, bite, high, cut) = if recto {
+            (95., 145., 430., 2600., 3850., 5150.)
+        } else {
+            (118., 195., 580., 1950., 3350., 5700.)
+        };
+        self.cabinet = [
+            Filter::new(rate, 72., 0.8, High),
+            Filter::new(rate, res, 1.4, Bell(4.)),
+            Filter::new(rate, low, 1., Bell(2.)),
+            Filter::new(rate, mid, 0.85, Bell(-4.)),
+            Filter::new(rate, bite, 1.3, Bell(3.)),
+            Filter::new(rate, high, 2., Bell(-3.)),
+            Filter::new(rate, cut, 0.5412, Low),
+            Filter::new(rate, cut, 1.3066, Low),
+        ];
+    }
+    fn reset(&mut self) {
+        self.power.reset();
+        for f in self.decimate.iter_mut().chain(&mut self.cabinet) {
+            f.clear();
+        }
+    }
+}
+
+#[derive(Default)]
+struct Rig {
+    heads: [Branch; 2],
+    recto: Recto,
+    jcm: Marshall,
+    prev: f32,
+    images: [Filter; 4],
+    factor: usize,
+    set: [Panel; 2],
+    phase: u8,
+}
+impl Rig {
+    fn prepare(&mut self, rate: f32, c: &Controls) {
+        self.factor = if rate < 64000. { 4 } else { 2 };
+        let fs = rate * self.factor as f32;
+        self.set = c.heads;
+        self.recto.prepare(fs as f64, self.set[0]);
+        self.jcm.prepare(fs as f64, self.set[1]);
+        self.images = [0.5098, 0.6013, 0.9, 2.5629]
+            .map(|q| Filter::new(fs, (rate as f64 * 0.34).min(16400.), q, Low));
+        for (i, h) in self.heads.iter_mut().enumerate() {
+            h.prepare(rate, fs, i == 0, self.images);
+        }
+        self.reset();
+    }
+    fn reset(&mut self) {
+        self.recto.reset();
+        self.jcm.reset();
+        for f in &mut self.images {
+            f.clear();
+        }
+        for h in &mut self.heads {
+            h.reset();
+        }
+        self.prev = 0.;
+        self.phase = 0;
+    }
+    fn tick(&mut self, raw: f32, c: &Controls) -> f32 {
+        if self.phase == 0 {
+            if self.set[0] != c.heads[0] {
+                self.recto.set(c.heads[0]);
+            }
+            if self.set[1] != c.heads[1] {
+                self.jcm.set(c.heads[1]);
+            }
+            self.set = c.heads;
+            self.recto.flush();
+            self.jcm.flush();
+            for h in &mut self.heads {
+                h.power.flush();
+            }
+        }
+        self.phase = (self.phase + 1) % 16;
+        let input = raw * c.input as f32;
+        let step = (input - self.prev) / self.factor as f32;
+        let mut out = [0f32; 2];
+        for k in 1..=self.factor {
+            let x = 1.5 * cascade(&mut self.images, self.prev + k as f32 * step) as f64;
+            let a = self.recto.tick(x);
+            let b = (self.jcm.tick(x) * c.sends[1]).clamp(-13., 13.);
+            for (i, drive) in [a * c.sends[0], b].into_iter().enumerate() {
+                let h = &mut self.heads[i];
+                let y = h.power.tick(drive);
+                // Orient the second secondary to compensate the extra inversion.
+                let aligned = if i == 0 { y } else { -y };
+                out[i] = cascade(&mut h.decimate, aligned as f32);
+            }
+        }
+        self.prev = input;
+        let mut mix = 0.;
+        for (i, y) in out.into_iter().enumerate() {
+            let speaker = cascade(&mut self.heads[i].cabinet, y);
+            mix += c.mix[i] * (y as f64 + c.cabs[i] * (speaker - y) as f64);
+        }
+        let wet = (mix * c.output * 0.32).clamp(-1., 1.);
+        if !wet.is_finite() {
+            self.reset();
+            return 0.;
+        }
+        (wet * (1. - c.dry) + raw as f64 * c.dry) as f32
+    }
+}
+
+#[derive(Default)]
+pub struct PluginProcessor {
+    rigs: [Rig; 2],
+    stereo: bool,
+    controls: Controls,
+    first: bool,
+    smooth: f64,
+    peaks: [f32; 2],
+    decay: f32,
+}
+
+impl Processor for PluginProcessor {
+    fn prepare(&mut self, ctx: &PrepareContext) {
+        self.stereo = ctx.layout.main_input_channels() == 2;
+        self.controls = Controls::read(ctx.params);
+        self.smooth = approach(ctx.sample_rate as f32, 0.005) as f64;
+        self.decay = 1. - approach(ctx.sample_rate as f32, 0.16);
+        for rig in self.rigs.iter_mut().take(1 + self.stereo as usize) {
+            rig.prepare(ctx.sample_rate as f32, &self.controls);
+        }
+        self.reset();
+    }
+    fn reset(&mut self) {
+        self.first = true;
+        self.peaks = [0.; 2];
+        for rig in &mut self.rigs {
+            rig.reset();
+        }
+    }
+    fn process(&mut self, ctx: &mut ProcessContext) {
+        let mut channels = ctx.audio.channels();
+        let Some(l) = channels.next() else {
+            return;
+        };
+        let mut r = channels.next();
+        let target = Controls::read(ctx.params);
+        for (i, left) in l.iter_mut().enumerate() {
+            if self.first {
+                self.controls = target;
+                self.first = false;
+            } else {
+                self.controls.smooth(&target, self.smooth);
+            }
+            self.peaks = self.peaks.map(|v| (v * self.decay).max(1e-8));
+            let mut play = |side: usize, s: &mut f32| {
+                let x = if s.is_finite() {
+                    s.clamp(-64., 64.)
+                } else {
+                    0.
+                };
+                self.peaks[0] = self.peaks[0].max(x.abs() * self.controls.input as f32);
+                *s = self.rigs[side].tick(x, &self.controls);
+                self.peaks[1] = self.peaks[1].max(s.abs());
+            };
+            play(0, left);
+            if let Some(right) = r.as_mut() {
+                if self.stereo {
+                    play(1, &mut right[i]);
+                } else {
+                    right[i] = *left;
+                }
+            }
+        }
+        ctx.streams
+            .input_peak
+            .publish(20. * self.peaks[0].max(1e-6).log10());
+        ctx.streams
+            .output_peak
+            .publish(20. * self.peaks[1].max(1e-6).log10());
+    }
+}

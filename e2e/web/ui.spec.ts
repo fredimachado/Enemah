@@ -1,0 +1,29 @@
+import { expect, test } from '@playwright/test';
+import { openPlugin, outputSlider, savedParameters } from './plugin';
+
+test('keyboard output trim survives a reload', async ({page}) => {
+  await openPlugin(page);
+  const slider = outputSlider(page);
+  await slider.focus();
+  await page.keyboard.press('Home');
+  await expect(slider).toHaveAttribute('aria-valuetext', '-36.0 dB');
+  await expect.poll(() => savedParameters(page)).toMatchObject({output: -36});
+  await page.reload();
+  await expect(slider).toHaveAttribute('aria-valuetext', '-36.0 dB');
+});
+
+test('both gains can be changed in the real editor', async ({page}) => {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await openPlugin(page);
+  for (const name of ['JCM Gain', 'Rectifier Gain']) {
+    const dial = page.getByRole('slider', {name, exact: true}).first();
+    const start = await dial.getAttribute('aria-valuetext');
+    await dial.focus();
+    await page.keyboard.press('ArrowUp');
+    await expect(dial).not.toHaveAttribute('aria-valuetext', start!);
+    await page.keyboard.press('Home');
+    await expect(dial).toHaveAttribute('aria-valuetext', start!);
+  }
+  expect(errors).toEqual([]);
+});

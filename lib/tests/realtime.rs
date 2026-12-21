@@ -1,0 +1,29 @@
+use plugin::PluginProcessor;
+use soundor::testing::{CountingAllocator, TestProcessor, count_allocations};
+
+#[global_allocator]
+static ALLOCATOR: CountingAllocator = CountingAllocator;
+
+#[test]
+fn allocation_free_during_processing_automation_and_reset() {
+    for frames in [1, 127, 512, 4096] {
+        let mut p = TestProcessor::<PluginProcessor>::new()
+            .named_layout("stereo")
+            .block_size(frames)
+            .build();
+        let input: Vec<_> = (0..4096).map(|i| (i as f32 * 0.04).sin()).collect();
+        p.process(&[&input, &input]);
+        for changes in [
+            [("rectoGain", 9.), ("jcmPresence", 1.), ("blend", 5.)],
+            [("jcmCab", 0.), ("rectoCab", 0.), ("invert", 1.)],
+            [("rectoOn", 0.), ("jcmOn", 0.), ("bypass", 1.)],
+        ] {
+            for (id, value) in changes {
+                p.set_parameter(id, value);
+            }
+            p.process(&[&input, &input]);
+        }
+        assert_eq!(p.allocations(), 0);
+        assert_eq!(count_allocations(|| p.reset()).1, 0);
+    }
+}
