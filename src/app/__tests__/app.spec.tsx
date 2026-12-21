@@ -80,7 +80,7 @@ test('the channel switches recall the independent gain knobs', async () => {
   expect(p.jcmGain.get()).toBe(lead);
 });
 
-test('Enemah recalls the mono match without changing interface levels', async () => {
+test('switching between Enemah voicings preserves interface levels and doubling', async () => {
   await render(<App />);
   const user = userEvent.setup();
   const load = async (name: string) => {
@@ -101,7 +101,25 @@ test('Enemah recalls the mono match without changing interface levels', async ()
   await user.click(button('Rectifier Cab'));
   expect(p.rectoEnemah.get()).toBe(true);
   expect(p.rectoCab.get()).toBe(false);
+  await load('Enemah Smooth');
+  expect(p.rectoCab.get() && p.jcmCab.get()).toBe(true);
+  expect(p.rectoEnemah.get() && p.jcmEnemah.get()).toBe(true);
+  expect(p.rectoOrange.get()).toBe(false);
+  expect(p.rectoGain.get()).toBeCloseTo(9.2);
+  expect(p.jcmChannelA.get()).toBe(true);
+  expect(p.jcmGainA.get()).toBe(9.5);
+  expect(p.jcmVolumeA.get()).toBeCloseTo(4.2);
+  expect(p.jcmBass.get()).toBe(3.5);
+  expect(p.jcmTreble.get()).toBe(5.5);
+  expect(p.blend.get()).toBe(48);
+  expect(p.pickDynamics.get()).toBe(100);
+  expect(p.double.get()).toBe(true);
+  expect(p.spread.get()).toBe(13);
+  expect(p.input.get()).toBe(-2);
+  expect(p.output.get()).toBe(-8);
   await load('Enemah');
+  expect(p.jcmBass.get()).toBe(5.5);
+  expect(p.jcmTreble.get()).toBe(6.5);
   expect(p.rectoCab.get() && p.jcmCab.get()).toBe(true);
   expect(p.rectoEnemah.get() && p.jcmEnemah.get()).toBe(true);
   expect(p.rectoOrange.get()).toBe(false);

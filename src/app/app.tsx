@@ -183,11 +183,11 @@ function PresetMenu() {
   return (
     <DropdownMenu>
       <DropdownMenu.Trigger>
-        <Button accessibilityLabel="Amp preset" styles={{ root: { width: 152 } }}>
+        <Button accessibilityLabel="Amp preset" styles={{ root: { width: 184 } }}>
           <Text style={s.caption}>{name ?? 'Default'}{modified ? ' *' : ''}   ▾</Text>
         </Button>
       </DropdownMenu.Trigger>
-      <DropdownMenu.Content accessibilityLabel="Factory presets" styles={{ root: { minWidth: 152 } }}>
+      <DropdownMenu.Content accessibilityLabel="Factory presets" styles={{ root: { minWidth: 184 } }}>
         {presets.list().filter(item => item.ref.source === 'factory').map(item => (
           <Menu.Item key={item.ref.id} checked={selected?.source === 'factory' && selected.id === item.ref.id}
             onPress={() => presets.load(item.ref, { history: { label: `Load ${item.name}` } })}>

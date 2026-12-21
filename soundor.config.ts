@@ -35,6 +35,11 @@ export default defineSoundorConfig({
       rectoGain: 9, jcmChannelA: true, jcmGainA: 10, jcmVolumeA: 4, blend: 40,
       rectoEnemah: true, jcmEnemah: true, pickDynamics: 100,
     } },
+    { id: 'enemah-smooth', name: 'Enemah Smooth', parameters: {
+      rectoGain: 9.2, jcmChannelA: true, jcmGainA: 9.5, jcmVolumeA: 4.2,
+      jcmBass: 3.5, jcmTreble: 5.5, blend: 48,
+      rectoEnemah: true, jcmEnemah: true, pickDynamics: 100,
+    } },
   ],
   schema: {
     version: 1,

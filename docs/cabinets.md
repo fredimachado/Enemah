@@ -9,6 +9,23 @@ Choose **Enemah** in the header for the complete sound. For the measured match, 
 
 Both heads receive the same samples. The strengths of the two branches follow [DeLonge’s description of his rig](enema-tones.md). The Rectifier supplies weight around 120 Hz and sustained distortion. The Marshall adds definition in the 2–3 kHz region. The input level, blend and amp settings were chosen by audition and measurement. The exact session chain remains unknown.
 
+## Enemah Smooth
+
+For a softer edge on sustained chords, choose **Enemah Smooth**. It keeps both Enemah cabinets and 100% Pick Dynamics. Only these amp settings and the blend change.
+
+| Control | Enemah | Enemah Smooth |
+| --- | ---: | ---: |
+| Red Modern Gain | 9 | 9.2 |
+| JCM Gain A | 10 | 9.5 |
+| JCM Volume A | 4 | 4.2 |
+| JCM Bass | 5.5 | 3.5 |
+| JCM Treble | 6.5 | 5.5 |
+| Marshall share of blend | 40% | 48% |
+
+On the same DI at 44.1 kHz, Smooth reduced 4–6 kHz power by 1.8 dB in mono and 1.6 dB with Double at 9.6 ms. The 2–3.3 kHz band changed by less than 0.2 dB in both renders. These differences use the full excerpt and the Hann frames described below, with no level adjustment. Integrated loudness changed by 0.1 LU in each comparison. The 5 ms peak above sustain in mono went from 2.13 to 2.01 dB.
+
+Smooth is intentionally darker than the reference. The original preset remains closer in average third-octave spectral shape on this recording (0.41 dB mean absolute difference in mono versus 0.76 dB for Smooth). For a direct comparison, leave Input and Output at 0 dB and switch presets with the same Double and Spread settings.
+
 ## What the cabinets model
 
 These are two minimum-phase speaker and microphone voicings for a produced guitar sound. They have neither measured impulse responses nor an identification of the original microphones. Each uses a 95 Hz high-pass, a 4 kHz low-pass and 17 bell filters. The bell filters shape the resonance, low-mid cut, cone breakup region and high-frequency roll-off. The output of each cabinet comes after its amp's transformer and before the mono blend. Both cabinet paths keep processing while bypassed so that switching can crossfade without a cold start. The cabinets add no delay or reverb. Double operates separately on the guitar signal before the amps.
