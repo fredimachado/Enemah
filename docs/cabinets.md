@@ -26,6 +26,22 @@ On the same DI at 44.1 kHz, Smooth reduced 4–6 kHz power by 1.8 dB in mono and
 
 Smooth is intentionally darker than the reference. The original preset remains closer in average third-octave spectral shape on this recording (0.31 dB mean absolute difference in mono versus 0.72 dB for Smooth). For a direct comparison, leave Input and Output at 0 dB and switch presets with the same Double and Spread settings.
 
+## Enemah Studio
+
+Choose **Enemah Studio** in the editor with a mono guitar, stereo output and both trims at 0 dB. The preset recalls Double at 9.6 ms. It keeps the Enemah cabinets, Red Modern and JCM Channel A. Relative to the original Enemah preset, the Rectifier input has a −3 dB bell at 240 Hz (Q 1.35), its output high cut is 16,426 Hz and its delay is 0.003 ms. Marshall Bass is 6. The mix is 58% Rectifier and 42% Marshall with a 26 Hz low cut.
+
+The search varied channels, gain, tone and power amp controls, cabinet selection, input EQ, output cuts, polarity, delay, blend and Spread. It screened individual amp renders in pairs, retaining the phase relationship between heads. The final comparisons used the full processor with the same mono DI. Input trim trials did not show a consistent advantage over 0 dB. The preset leaves both session trims alone.
+
+| Rig | Spread | Stereo error | Double off error | Integrated loudness with Double |
+| --- | ---: | ---: | ---: | ---: |
+| Enemah Live | 12.6 ms | 1.90 dB | 1.99 dB | −14.1 LUFS |
+| Enemah | 9.6 ms | 0.55 dB | 0.31 dB | −18.4 LUFS |
+| Enemah Studio | 9.6 ms | 0.33 dB | 0.43 dB | −18.3 LUFS |
+
+Errors use the whole-clip third-octave comparison below against average stereo reference power. With Double off, the direct take plays on both sides. When folding the **doubled** output to mono instead, the error against that same target was 0.53 dB for Studio and 0.67 dB for Enemah. For a level-matched comparison against the −18.4 LUFS reference, turn Live down 4.3 dB and Studio down 0.1 dB on this recording.
+
+The median absolute left/right onset difference across eight chords was 8.8 ms for Studio and 8.5 ms on the record. Mean peak-to-RMS ratio in the first 900 ms of each chord, measured per channel, was 11.1 dB for Studio and 12.4 dB on the record. The album has more pronounced peaks and independent takes. The full clip contributed to this fit, so these measurements describe one performance.
+
 ## What the cabinets model
 
 These are two minimum-phase speaker and microphone voicings for a produced guitar sound. They have neither measured impulse responses nor an identification of the original microphones. Each uses a 95 Hz high-pass, a 4 kHz low-pass and 17 bell filters. The bell filters shape the resonance, low-mid cut, cone breakup region and high-frequency roll-off. The output of each cabinet comes after its amp's transformer and before the mono blend. Both cabinet paths keep processing while bypassed so that switching can crossfade without a cold start. The cabinets add no delay or reverb. Double operates separately on the guitar signal before the amps.

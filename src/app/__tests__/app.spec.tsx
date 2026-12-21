@@ -199,6 +199,39 @@ test('Enemah Live recalls the captured rig and its stereo settings in one edit',
   expect(p.spread.get()).toBe(6);
 });
 
+test('Enemah Studio replaces Live EQ and alignment while preserving the interface trims', async () => {
+  await render(<App />);
+  const user = userEvent.setup();
+  const load = async (name: string) => {
+    await user.click(screen.getByRole('button', { name: /^Amp preset,/ }));
+    await user.click(screen.getByRole('menuitem', { name, exact: true }));
+  };
+  p.input.set(-2);
+  p.output.set(-8);
+  await load('Enemah Live');
+  await user.click(button('Double'));
+  await load('Enemah Studio');
+  expect(p.rectoInEq.get()).toBe(true);
+  expect(p.rectoInEqFreq.get()).toBe(240);
+  expect(p.rectoInEqGain.get()).toBe(-3);
+  expect(p.rectoInEqQ.get()).toBeCloseTo(1.35);
+  expect(p.rectoInLowCut.get()).toBe(20);
+  expect(p.jcmInEq.get()).toBe(false);
+  expect(p.jcmBass.get()).toBe(6);
+  expect(p.jcmVolumeA.get()).toBe(4);
+  expect(p.rectoOutHighCut.get()).toBe(16426);
+  expect(p.jcmOutHighCut.get()).toBe(20000);
+  expect(p.outLowCut.get()).toBe(26);
+  expect(p.align.get()).toBe(true);
+  expect(p.rectoDelay.get()).toBeCloseTo(0.003, 4);
+  expect(p.jcmDelay.get()).toBe(0);
+  expect(p.blend.get()).toBe(42);
+  expect(p.double.get()).toBe(true);
+  expect(p.spread.get()).toBeCloseTo(9.6);
+  expect(p.input.get()).toBe(-2);
+  expect(p.output.get()).toBe(-8);
+});
+
 test('switching between Enemah voicings preserves interface levels and doubling', async () => {
   await render(<App />);
   const user = userEvent.setup();

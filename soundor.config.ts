@@ -125,6 +125,13 @@ export default defineSoundorConfig({
       jcmInEq: true, jcmInEqFreq: 639.6657, jcmInEqQ: 0.7776887, jcmInEqGain: 5,
       jcmOutHighCut: 8040.8203, blend: 55.4, align: true, jcmDelay: 0.091,
     }, metadata: { double: true, spread: 12.6 } },
+    { id: 'enemah-studio', name: 'Enemah Studio', parameters: {
+      rectoGain: 9, rectoEnemah: true, rectoInEq: true,
+      rectoInEqFreq: 240, rectoInEqGain: -3, rectoInEqQ: 1.35,
+      rectoOutHighCut: 16426, align: true, rectoDelay: 0.003,
+      jcmChannelA: true, jcmGainA: 10, jcmVolumeA: 4, jcmBass: 6, jcmEnemah: true,
+      blend: 42, outLowCut: 26,
+    }, metadata: { double: true, spread: 9.6 } },
   ],
   schema: {
     version: 1,
