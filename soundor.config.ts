@@ -100,7 +100,7 @@ export default defineSoundorConfig({
   },
   editor: { width: 1200, height: 900, resizable: true,
     minWidth: 960, minHeight: 720, maxWidth: 1800, maxHeight: 1350 },
-  runtimes: [vst3Runtime(), webRuntime()],
+  runtimes: [vst3Runtime(), webRuntime({ inputs: './web/inputs.ts' })],
   native: {
     streams: { inputPeak: { type: 'float32' }, outputPeak: { type: 'float32' } },
     methods: { ampResponses: { returns: 'buffer<float32>' } },

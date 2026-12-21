@@ -8,6 +8,7 @@ import { parameters as p } from './gestures';
 import { InputEqPanel } from './input-eq-panel';
 import { AlignmentPanel } from './alignment-panel';
 import logo from '../../assets/logo.svg';
+import mark from '../../assets/enemah-mark.svg';
 import cabinet from '../../assets/cab.svg';
 import steel from '../../assets/recto.svg';
 import gold from '../../assets/jcm.svg';
@@ -238,7 +239,10 @@ export function App() {
     <ThemeProvider theme={dark}>
       <View style={s.root}>
         <View style={s.header}>
-          <Image source={logo} style={{width: 177, height: 35}} />
+          <View style={s.brand}>
+            <Image source={mark} style={{width: 30, height: 44}} />
+            <Image source={logo} style={{width: 147, height: 28}} />
+          </View>
           <PresetControls />
           <Meter input /><Meter input={false} />
           <Toggle parameter={p.bypass} color="coral" style={s.switch} />
@@ -255,6 +259,7 @@ export function App() {
 const s = StyleSheet.create({
   root: {flex: 1, backgroundColor: '#101316', paddingHorizontal: 20, gap: 12},
   header: {height: 70, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 8},
+  brand: {flexDirection: 'row', alignItems: 'center', gap: 7},
   meter: {flexDirection: 'row', alignItems: 'center', gap: 14},
   caption: {color: '#e8e8e0', fontSize: 12, fontWeight: 'bold', letterSpacing: 1.4},
   head: {width: 1160, flexDirection: 'row', alignItems: 'center'},

@@ -79,6 +79,8 @@ For Windows live guitar, start with the monitor volume low, turn off interface d
 
 The VST3 and web builds use [Soundor](https://github.com/soundor/soundor) 0.23.0. Enemah Live uses the [Soundor standalone player](https://github.com/fredimachado/soundor/tree/f175c47cf1652014f65668637e75e973e8a392a7/hosts/vst3-host) pinned and verified by SHA-256 as in [Centish PR #24](https://github.com/fredimachado/Centish/pull/24). Packaging requires network access. The six [Soundor skills](https://github.com/soundor/skills/tree/9aac6f93d8dffe7b1093dce48b8383aa2cb11fe2/skills) and their MIT license live under `.agents/skills`.
 
+The editor uses [the guitar mark](assets/enemah-mark.svg). After changing it, run `npx playwright install chromium` once and `npm run icons` to regenerate the [web icon](assets/enemah.svg) and desktop icons.
+
 ## Tests
 
 `npm run check` runs TypeScript, UI and Rust tests, formatting and Clippy. `npm run test:vst3` builds a debug plugin and exercises the native host. `npm run test:web` tests the WebAssembly processor and UI in Chromium. Install the test browser once with `npx playwright install chromium`.

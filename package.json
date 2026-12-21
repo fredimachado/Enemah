@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "icons": "node scripts/icons.ts",
     "build": "soundor build",
     "build:vst3": "soundor build vst3",
     "build:web": "soundor build web",

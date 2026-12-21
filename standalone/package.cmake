@@ -21,7 +21,11 @@ set(PLAYER_FRAMES 128)
 string(SUBSTRING "${revision}" 0 12 short_revision)
 set(PLAYER_BUILD "${root}/work/player-${short_revision}")
 set(PLAYER_OUT "${PLAYER_BUILD}/packages")
-set(PLAYER_ICON "")
+if(CMAKE_HOST_WIN32)
+  set(PLAYER_ICON "${root}/assets/enemah.ico")
+elseif(CMAKE_HOST_APPLE)
+  set(PLAYER_ICON "${root}/assets/enemah.icns")
+endif()
 # The packager builds the host, stages its licenses and checks the bundled
 # plugin without opening a device. It leaves the checked app in ${folder}.
 include("${root}/work/${source}/cmake/Standalone.cmake")
@@ -38,6 +42,8 @@ else()
   if(CMAKE_HOST_WIN32)
     execute_process(COMMAND "${stage}/Enemah Live.exe" --check
       WORKING_DIRECTORY "${stage}" TIMEOUT 30 COMMAND_ERROR_IS_FATAL ANY)
+  else()
+    file(COPY "${root}/assets/enemah.png" DESTINATION "${stage}")
   endif()
 endif()
 
