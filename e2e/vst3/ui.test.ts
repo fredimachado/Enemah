@@ -32,6 +32,11 @@ test('Enemah loads both matched cabs and restores the factory rig', async () => 
   await choose('Enemah Smooth');
   await expect(plugin.getByRole('adjustable', { name: 'Blend' })).toHaveValueText('48.0 %');
   await expect(plugin.getByRole('adjustable', { name: 'JCM Gain A' })).toHaveValueText('9.5');
+  await choose('Enemah Live');
+  await expect(plugin.getByRole('adjustable', { name: 'Rectifier Gain', exact: true })).toHaveValueText('6.6');
+  await expect(plugin.getByRole('adjustable', { name: 'Blend' })).toHaveValueText('50.0 %');
+  await expect(plugin.parameter('Double')).toHaveNormalizedValue(1);
+  await expect(plugin.getByRole('adjustable', { name: 'Spread' })).toHaveValueText('9.6 ms');
   await choose('Default');
   for (const label of ['Rectifier Enemah cab', 'JCM Enemah cab', 'JCM Channel A']) {
     await expect(plugin.parameter(label)).toHaveNormalizedValue(0);

@@ -1,7 +1,8 @@
 import { Button, DropdownMenu, Menu, Knob, LevelMeter, ResizeGrip, Slider, Toggle } from '@soundor/components';
 import { ThemeProvider } from '@soundor/components/theme';
 import { Image, StyleSheet, Text, View, useNativeStream, useParameter, usePresetSelection } from '@soundor/react';
-import { presets } from 'soundor:presets';
+import { history } from 'soundor:history';
+import { presets, type Preset } from 'soundor:presets';
 import { streams } from 'soundor:native';
 import { parameters as p } from 'soundor:parameters';
 import logo from '../../assets/logo.svg';
@@ -177,6 +178,22 @@ function Mix() {
   );
 }
 
+function loadPreset(item: Preset) {
+  const label = `Load ${item.name}`;
+  // Double and Spread normally stay with the session. A captured rig
+  // can explicitly include them in the editor's recall.
+  const { double, spread } = item.metadata;
+  if (typeof double === 'boolean' && typeof spread === 'number') {
+    history.transaction(label, () => {
+      presets.load(item.ref, { history: true });
+      p.spread.set(spread, { history: true });
+      p.double.set(double, { history: true });
+    });
+  } else {
+    presets.load(item.ref, { history: { label } });
+  }
+}
+
 function PresetMenu() {
   const { name, modified, selected } = usePresetSelection(presets);
   return (
@@ -189,7 +206,7 @@ function PresetMenu() {
       <DropdownMenu.Content accessibilityLabel="Factory presets" styles={{ root: { minWidth: 184 } }}>
         {presets.list().filter(item => item.ref.source === 'factory').map(item => (
           <Menu.Item key={item.ref.id} checked={selected?.source === 'factory' && selected.id === item.ref.id}
-            onPress={() => presets.load(item.ref, { history: { label: `Load ${item.name}` } })}>
+            onPress={() => loadPreset(item)}>
             {item.name}
           </Menu.Item>
         ))}

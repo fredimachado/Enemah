@@ -1,5 +1,6 @@
 import { advanceTime, render, screen, userEvent } from '@soundor/testing-library/react';
 import { parameters as p } from 'soundor:parameters';
+import { history } from 'soundor:history';
 import { expect, test } from 'vitest';
 import { App } from '../app';
 
@@ -78,6 +79,32 @@ test('the channel switches recall the independent gain knobs', async () => {
   await user.click(button('JCM Channel A'));
   expect(p.rectoGain.get()).toBe(red);
   expect(p.jcmGain.get()).toBe(lead);
+});
+
+test('Enemah Live recalls the captured rig and its stereo settings in one edit', async () => {
+  await render(<App />);
+  const user = userEvent.setup();
+  p.output.set(-8);
+  p.input.set(-2);
+  p.invert.set(true);
+  p.blend.set(35);
+  await user.click(screen.getByRole('button', { name: 'Amp preset' }));
+  await user.click(screen.getByRole('menuitem', { name: 'Enemah Live', exact: true }));
+  expect(p.rectoGain.get()).toBeCloseTo(6.6);
+  expect(p.rectoMaster.get()).toBeCloseTo(4.3);
+  expect(p.jcmChannelA.get()).toBe(true);
+  expect(p.jcmGainA.get()).toBe(10);
+  expect(p.rectoEnemah.get() && p.jcmEnemah.get()).toBe(true);
+  expect(p.invert.get()).toBe(false);
+  expect(p.blend.get()).toBe(50);
+  expect(p.double.get()).toBe(true);
+  expect(p.spread.get()).toBeCloseTo(9.6);
+  expect(p.output.get()).toBe(-8);
+  expect(p.input.get()).toBe(-2);
+  history.undo();
+  expect(p.blend.get()).toBe(35);
+  expect(p.double.get()).toBe(false);
+  expect(p.spread.get()).toBe(6);
 });
 
 test('switching between Enemah voicings preserves interface levels and doubling', async () => {

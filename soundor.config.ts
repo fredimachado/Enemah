@@ -40,6 +40,12 @@ export default defineSoundorConfig({
       jcmBass: 3.5, jcmTreble: 5.5, blend: 48,
       rectoEnemah: true, jcmEnemah: true,
     } },
+    { id: 'enemah-live', name: 'Enemah Live', parameters: {
+      rectoGain: 6.6, rectoMaster: 4.3, rectoBass: 1.9, rectoMid: 1.5,
+      rectoTreble: 2, rectoPresence: 5, rectoEnemah: true,
+      jcmChannelA: true, jcmGainA: 10, jcmVolumeA: 5, jcmBass: 10,
+      jcmMid: 10, jcmTreble: 10, jcmPresence: 5, jcmEnemah: true, blend: 50,
+    }, metadata: { double: true, spread: 9.6 } },
   ],
   schema: {
     version: 1,
