@@ -1,5 +1,4 @@
 use crate::double::SecondTake;
-use crate::dynamics::Dynamics;
 use crate::filters::{Filter, Shape::*, approach, cascade};
 use crate::power::Power;
 use crate::preamp::{Marshall, Mode, Panel, Recto, log_pot};
@@ -16,7 +15,6 @@ struct Controls {
     mix: [f64; 2],
     input: f64,
     output: f64,
-    dynamics: f64,
     dry: f64,
 }
 fn db(db: f32) -> f64 {
@@ -90,7 +88,6 @@ impl Controls {
             mix: [left, if p.invert { -right } else { right }],
             input: db(p.input),
             output: db(p.output),
-            dynamics: p.pick_dynamics as f64 / 100.,
             dry: p.bypass.into(),
         }
     }
@@ -109,7 +106,6 @@ impl Controls {
         slide(&mut self.input, target.input);
         slide(&mut self.output, target.output);
         slide(&mut self.dry, target.dry);
-        slide(&mut self.dynamics, target.dynamics);
         if self.heads[0].mode == target.heads[0].mode {
             slide(&mut self.inactive.bass, target.inactive.bass);
             slide(&mut self.inactive.middle, target.inactive.middle);
@@ -236,7 +232,6 @@ impl Branch {
 
 #[derive(Default)]
 struct Rig {
-    dynamics: Dynamics,
     heads: [Branch; 2],
     recto: Recto,
     jcm: Marshall,
@@ -249,7 +244,6 @@ struct Rig {
 }
 impl Rig {
     fn prepare(&mut self, rate: f32, c: &Controls) {
-        self.dynamics.prepare(rate);
         self.factor = if rate < 64000. { 4 } else { 2 };
         let fs = rate * self.factor as f32;
         self.set = c.heads;
@@ -269,7 +263,6 @@ impl Rig {
         self.reset();
     }
     fn reset(&mut self) {
-        self.dynamics.reset();
         self.recto.reset();
         self.jcm.reset();
         for f in &mut self.images {
@@ -341,8 +334,7 @@ impl Rig {
             let speaker = stock + c.enemah[i] as f32 * (matched - stock);
             mix += c.fade[i] * c.mix[i] * (y as f64 + c.cabs[i] * (speaker - y) as f64);
         }
-        // Keep the detector following the player's touch even at zero.
-        let wet = self.dynamics.tick(input, mix * 0.32, c.dynamics);
+        let wet = mix * 0.32;
         if !wet.is_finite() {
             self.reset();
             return 0.;
@@ -521,7 +513,6 @@ mod tests {
                     .parameter("spread", spread)
                     .parameter("rectoEnemah", 1.)
                     .parameter("jcmEnemah", 1.)
-                    .parameter("pickDynamics", 100.)
                     .parameter("jcmChannelA", 1.)
                     .parameter("blend", 40.)
                     .build()

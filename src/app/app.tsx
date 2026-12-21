@@ -155,14 +155,13 @@ function Mix() {
     : `A  ${Number((100 - portion).toFixed(1))}%     /     B  ${portion}%`;
   return (
     <View style={s.mix}>
-      <Slider parameter={p.input} width={127} />
-      <Slider parameter={p.pickDynamics} width={144} />
+      <Slider parameter={p.input} width={166} />
       <View style={s.rule} />
       <View style={s.balance}>
         <Text style={s.caption}>{status}</Text>
         <View style={s.row}>
           <Text style={[s.channel, {color: '#ff8469'}]}>A</Text>
-          <Slider parameter={p.blend} width={191} disabled={!a || !b} />
+          <Slider parameter={p.blend} width={228} disabled={!a || !b} />
           <Text style={[s.channel, {color: '#ffd173'}]}>B</Text>
         </View>
       </View>
@@ -170,10 +169,10 @@ function Mix() {
       <View style={s.rule} />
       <View style={s.double}>
         <Toggle parameter={p.double} color="lime" style={s.switch} />
-        <Slider parameter={p.spread} width={147} size="sm" color="lime" />
+        <Slider parameter={p.spread} width={166} size="sm" color="lime" />
       </View>
       <View style={s.rule} />
-      <Slider parameter={p.output} width={127} />
+      <Slider parameter={p.output} width={166} />
     </View>
   );
 }

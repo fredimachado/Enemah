@@ -14,13 +14,9 @@ fn allocation_free_during_processing_automation_and_reset() {
         let input: Vec<_> = (0..4096).map(|i| (i as f32 * 0.04).sin()).collect();
         p.process(&[&input, &input]);
         for changes in [
-            [("double", 1.), ("spread", 20.), ("pickDynamics", 100.)],
-            [("double", 0.), ("spread", 3.), ("pickDynamics", 0.)],
-            [
-                ("pickDynamics", 100.),
-                ("rectoGain", 8.),
-                ("rectoMaster", 4.),
-            ],
+            [("double", 1.), ("spread", 20.), ("input", -3.)],
+            [("double", 0.), ("spread", 3.), ("input", 0.)],
+            [("output", -6.), ("rectoGain", 8.), ("rectoMaster", 4.)],
             [("rectoGain", 9.), ("jcmPresence", 1.), ("blend", 5.)],
             [("rectoOrange", 1.), ("orangeGain", 3.), ("jcmChannelA", 1.)],
             [

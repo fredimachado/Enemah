@@ -112,7 +112,6 @@ test('switching between Enemah voicings preserves interface levels and doubling'
   expect(p.jcmBass.get()).toBe(3.5);
   expect(p.jcmTreble.get()).toBe(5.5);
   expect(p.blend.get()).toBe(48);
-  expect(p.pickDynamics.get()).toBe(100);
   expect(p.double.get()).toBe(true);
   expect(p.spread.get()).toBe(13);
   expect(p.input.get()).toBe(-2);
@@ -128,13 +127,11 @@ test('switching between Enemah voicings preserves interface levels and doubling'
   expect(p.jcmGainA.get()).toBe(10);
   expect(p.jcmVolumeA.get()).toBe(4);
   expect(p.blend.get()).toBe(40);
-  expect(p.pickDynamics.get()).toBe(100);
   expect(p.double.get()).toBe(true);
   expect(p.spread.get()).toBe(13);
   expect(p.input.get()).toBe(-2);
   expect(p.output.get()).toBe(-8);
   await load('Default');
-  expect(p.pickDynamics.get()).toBe(0);
   expect(p.double.get()).toBe(true);
   expect(p.spread.get()).toBe(13);
   expect(p.rectoEnemah.get() || p.jcmEnemah.get()).toBe(false);
