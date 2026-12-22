@@ -12,6 +12,12 @@ To hear the **Take 2 Attack** sound from the video, choose **Factory → Enemah*
 
 https://github.com/user-attachments/assets/55169cc9-d594-4415-9063-688facbe9eef
 
+## Try Enemah
+
+- [Play in the browser](https://fredimachado.github.io/Enemah/). Choose **Factory → Enemah** and press **Play** to loop the dry guitar from the video through the amps. Use **Bypass** to hear the input alone.
+- To play your guitar, choose **Guitar · low latency** in **Host settings**. Open **Devices** to select your interface and input channel. Start with the volume low and turn off direct monitoring. You can also choose an audio file in the host.
+- [Download the standalone app or VST3](https://github.com/fredimachado/Enemah/releases/latest) for Windows x64, Linux x86-64, or macOS on Apple silicon or Intel. Extract the standalone ZIP as a folder. For the VST3, copy the entire `Enemah.vst3` bundle into your DAW's plugin folder and rescan.
+
 ## Play
 
 **A** is the two-channel Mesa/Boogie Triple Rectifier model. Flip the channel lever up for **Orange** (upper row) or down for **Red Modern** (lower row). Set **Orange Gain** to **High Gain** for Vintage or **Clean** for clean tones. Both modes share the six Orange knobs. You can set the Orange mode while playing Red. The original head's rear-panel selectors are on the faceplate here.
@@ -82,7 +88,7 @@ npm run build
 | Windows standalone | Run `npm run package:win`, then `npm start`. Keep `staging/Live/Enemah Live.exe` beside its `Enemah Live.vst3` folder. |
 | macOS or Linux standalone | Run `npm run package:unix` on the target machine. Output goes to `staging/Live`. |
 | VST3 | Copy the whole `.soundor/dist/vst3/Enemah.vst3` bundle to a scanned plugin folder and rescan. |
-| Web | Run `node scripts/serve.ts 4174` and open [localhost](http://localhost:4174). The Soundor test host supplies a test signal. |
+| Web | Run `node scripts/serve.ts 4174` and open [localhost](http://localhost:4174). Press Play for the dry guitar loop. |
 
 For Windows live guitar, start with the monitor volume low, turn off interface direct monitoring and select the ASIO driver, mono instrument input and output pair in Audio Settings. Try 128 frames. Close other applications holding the driver. The player can recall your previous settings on startup.
 
