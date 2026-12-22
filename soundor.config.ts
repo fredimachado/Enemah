@@ -139,6 +139,16 @@ export default defineSoundorConfig({
       jcmInEq: true, jcmInEqFreq: 840, jcmInEqGain: -2, jcmInEqQ: 1,
       blend: 40, outLowCut: 26, compressor: true,
     }, metadata: { double: true, spread: 9.6 } },
+    { id: 'enemah-studio-punch', name: 'Enemah Studio Punch', parameters: {
+      rectoGain: 8.4, rectoBass: 4.9, rectoMid: 7.4, rectoTreble: 6.6,
+      rectoPresence: 6.4, rectoEnemah: true, rectoInEq: true,
+      rectoInEqFreq: 1262, rectoInEqGain: -0.7, rectoInEqQ: 1.1,
+      rectoInLowCut: 178, rectoInHighCut: 3942, rectoDefinition: -1.9,
+      jcmChannelA: true, jcmGainA: 10, jcmVolumeA: 4, jcmBass: 6, jcmMid: 6.2,
+      jcmEnemah: true, jcmInEq: true, jcmInEqFreq: 270, jcmInEqGain: -2.1,
+      jcmInEqQ: 1.48, jcmDefinition: 1.8, jcmOutLowCut: 105,
+      align: true, jcmDelay: 0.03, blend: 41.9, compressor: true,
+    }, metadata: { double: true, spread: 9.6 } },
   ],
   schema: {
     version: 1,

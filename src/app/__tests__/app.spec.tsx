@@ -232,6 +232,33 @@ test('Enemah Studio replaces Live EQ and alignment while preserving the interfac
   expect(p.output.get()).toBe(-8);
 });
 
+test('Studio Punch restores both EQs, JCM delay and compression from a modified Punch rig', async () => {
+  await render(<App />);
+  const user = userEvent.setup();
+  const load = async (name: string) => {
+    await user.click(screen.getByRole('button', { name: /^Amp preset,/ }));
+    await user.click(screen.getByRole('menuitem', { name, exact: true }));
+  };
+  await load('Enemah Punch');
+  p.compressor.set(false);
+  p.double.set(false);
+  p.spread.set(5);
+  await load('Enemah Studio Punch');
+  expect(p.rectoInEq.get() && p.jcmInEq.get()).toBe(true);
+  expect(p.rectoInLowCut.get()).toBe(178);
+  expect(p.rectoInHighCut.get()).toBe(3942);
+  expect(p.rectoDefinition.get()).toBeCloseTo(-1.9);
+  expect(p.jcmInEqFreq.get()).toBe(270);
+  expect(p.jcmDefinition.get()).toBeCloseTo(1.8);
+  expect(p.rectoOutHighCut.get()).toBe(20000);
+  expect(p.jcmOutLowCut.get()).toBe(105);
+  expect(p.outLowCut.get()).toBe(20);
+  expect(p.align.get()).toBe(true);
+  expect(p.jcmDelay.get()).toBeCloseTo(0.03, 4);
+  expect(p.compressor.get() && p.double.get()).toBe(true);
+  expect(p.spread.get()).toBeCloseTo(9.6);
+});
+
 test('switching between Enemah voicings preserves interface levels and doubling', async () => {
   await render(<App />);
   const user = userEvent.setup();

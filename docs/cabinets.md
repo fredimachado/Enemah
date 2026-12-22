@@ -57,6 +57,31 @@ The [compressor](../lib/src/compressor.rs) uses the average of left and right sq
 
 For each of eight chord onsets per channel, take the highest absolute sample in each window relative to RMS over the first 900 ms, then average the dB ratios. Onsets are estimated independently per channel from sustained rises in short-term power. Spectral error uses the third-octave method below. On this DI, Punch and the reference both measured −18.4 LUFS. Punch has a closer transient peak, while Studio retains the closer average tonal balance. The 20–80 ms portion of Punch is about 0.8 dB stronger relative to the chord than on the record. Quiet sounds between chords also come up slightly.
 
+## Enemah Studio Punch
+
+**Enemah Studio Punch** keeps Punch’s compressor and 9.6 ms Double setting. It uses Red Modern and JCM Channel A with both Enemah cabinets. The search varied drive, tone controls, input EQ, phase alignment, polarity, blend and output filters. It compared both heads together, including their relative phase and the effect of the compressor on the final blend.
+
+| Setting | Rectifier | Marshall |
+| --- | ---: | ---: |
+| Blend | 58.1% | 41.9% |
+| Input peaking EQ | −0.7 dB at 1,262 Hz, Q 1.10 | −2.1 dB at 270 Hz, Q 1.48 |
+| Definition | −1.9 | +1.8 |
+| Input low / high cut | 178 Hz / 3,942 Hz | Off / Off |
+| Output low / high cut | Off / Off | 105 Hz / Off |
+| Delay | 0 ms | 0.030 ms |
+
+The Rectifier cuts act before distortion. The Marshall retains the full input bandwidth apart from the bell and Definition, with a low cut after the cabinet. Both final mix cuts are off. The [preset definition](../soundor.config.ts) includes the amp settings.
+
+| Same mono DI, stereo output | Spectral error | First 25 ms peak | First 100 ms peak | Whole chord peak |
+| --- | ---: | ---: | ---: | ---: |
+| Studio | 0.33 dB | 9.11 dB | 10.22 dB | 11.14 dB |
+| Punch | 0.45 dB | 11.10 dB | 12.14 dB | 12.23 dB |
+| Studio Punch | 0.30 dB | 11.07 dB | 12.18 dB | 12.23 dB |
+
+These measurements use the same 44.1 kHz excerpt, onset windows and third-octave comparison as above. Studio Punch measured −18.4 LUFS. The error was 0.29 dB in a separate render with Double off. A 48 kHz run, resampled back to 44.1 kHz for comparison, measured 0.30 dB with Double on.
+
+This fit favors the full clip. The largest remaining difference was near 99 Hz, about 1.8 dB below the reference. On just the last 2.55 seconds, Studio measured 0.63 dB error and Studio Punch measured 0.74 dB. The same performance was used throughout, so different pickups, playing and interface levels may change the result.
+
 ## What the cabinets model
 
 These are two minimum-phase speaker and microphone voicings for a produced guitar sound. They have neither measured impulse responses nor an identification of the original microphones. Each uses a 95 Hz high-pass, a 4 kHz low-pass and 17 bell filters. The bell filters shape the resonance, low-mid cut, cone breakup region and high-frequency roll-off. The output of each cabinet comes after its amp's transformer and before the mono blend. Both cabinet paths keep processing while bypassed so that switching can crossfade without a cold start. The cabinets add no delay or reverb. Double operates separately on the guitar signal before the amps.
