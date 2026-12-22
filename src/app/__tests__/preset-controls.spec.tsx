@@ -35,6 +35,7 @@ async function setup() {
 test('a user preset recalls both rigs and Double, preserves levels and wraps in the arrow list', async () => {
   const {user, click, save, choose} = await setup();
   await choose('Enemah Live');
+  p.compressor.set(true);
   p.jcmDelay.set(0.164);
   p.jcmOutLowCut.set(160);
   p.rectoOutHighCut.set(3500);
@@ -48,11 +49,13 @@ test('a user preset recalls both rigs and Double, preserves levels and wraps in 
   expect(button('Amp preset, My rig, modified')).toBeDefined();
   await click('Next preset');
   expect(presets.getSnapshot().name).toBe('Default');
+  expect(p.compressor.get()).toBe(false);
   p.spread.set(7);
   p.input.set(-6);
   p.output.set(-8);
   await click('Previous preset');
   expect(presets.getSnapshot().name).toBe('My rig');
+  expect(p.compressor.get()).toBe(true);
   expect(p.jcmChannelA.get()).toBe(true);
   expect(p.blend.get()).toBeCloseTo(55.4);
   expect(p.jcmInEqGain.get()).toBe(5);

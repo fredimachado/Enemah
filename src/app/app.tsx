@@ -228,7 +228,10 @@ function Mix() {
       <View style={s.rule} />
       <View style={s.cuts}>
         <Text style={s.caption}>MIX OUTPUT</Text>
-        <OutputCuts target="mix" />
+        <ThemeProvider theme={mixTheme}>
+          <OutputCuts target="mix" />
+        </ThemeProvider>
+        <Toggle parameter={p.compressor} color="lime" style={{width: 116}} />
       </View>
     </View>
   );
@@ -289,5 +292,5 @@ const s = StyleSheet.create({
   balance: {alignItems: 'center', gap: 1},
   ratio: {fontSize: 11, color: '#d4d6d5', textAlign: 'center'},
   routing: {alignItems: 'center', height: 224, justifyContent: 'space-between'},
-  cuts: {alignItems: 'center', width: 110, height: 204, justifyContent: 'space-between'},
+  cuts: {alignItems: 'center', width: 116, height: 224, justifyContent: 'space-between'},
 });

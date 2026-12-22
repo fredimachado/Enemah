@@ -132,6 +132,13 @@ export default defineSoundorConfig({
       jcmChannelA: true, jcmGainA: 10, jcmVolumeA: 4, jcmBass: 6, jcmEnemah: true,
       blend: 42, outLowCut: 26,
     }, metadata: { double: true, spread: 9.6 } },
+    { id: 'enemah-punch', name: 'Enemah Punch', parameters: {
+      rectoGain: 9, rectoMaster: 3.2, rectoEnemah: true, rectoInEq: true,
+      rectoInEqFreq: 240, rectoInEqGain: -3, rectoInEqQ: 1.35, rectoOutHighCut: 16426,
+      jcmChannelA: true, jcmGainA: 10, jcmVolumeA: 4, jcmBass: 6, jcmEnemah: true,
+      jcmInEq: true, jcmInEqFreq: 840, jcmInEqGain: -2, jcmInEqQ: 1,
+      blend: 40, outLowCut: 26, compressor: true,
+    }, metadata: { double: true, spread: 9.6 } },
   ],
   schema: {
     version: 1,
@@ -197,6 +204,7 @@ export default defineSoundorConfig({
       rectoOutHighCut: cut('Rectifier Output High Cut', 1000, 20000, 20000),
       jcmOutLowCut: cut('JCM Output Low Cut', 20, 1000, 20),
       jcmOutHighCut: cut('JCM Output High Cut', 1000, 20000, 20000),
+      compressor: toggle('Compressor', false),
     },
   },
 });

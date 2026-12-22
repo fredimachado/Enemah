@@ -42,6 +42,21 @@ Errors use the whole-clip third-octave comparison below against average stereo r
 
 The median absolute left/right onset difference across eight chords was 8.8 ms for Studio and 8.5 ms on the record. Mean peak-to-RMS ratio in the first 900 ms of each chord, measured per channel, was 11.1 dB for Studio and 12.4 dB on the record. The album has more pronounced peaks and independent takes. The full clip contributed to this fit, so these measurements describe one performance.
 
+## Enemah Punch
+
+Use **Enemah Punch** to bring out the first part of each chord. Compared with Studio, Rectifier Master drops to 3.2, the Marshall gets a −2 dB input bell at 840 Hz (Q 1), the blend moves to 60% Rectifier and 40% Marshall, and alignment is off. Both matched cabinets and Double at 9.6 ms stay in place.
+
+The [compressor](../lib/src/compressor.rs) uses the average of left and right squared levels with a 12 ms time constant. Above −26 dBFS RMS it applies a 4∶1 ratio. Gain reduction follows a 10 ms attack and 50 ms release with 3.3 dB of fixed makeup. The delay in gain reduction lets the initial pick through before reducing the level of the sustained chord. It adds no lookahead or latency. It works on the wet mix and leaves the dry bypass alone.
+
+| Stereo render | First 25 ms peak | First 100 ms peak | Whole chord peak | Spectral error |
+| --- | ---: | ---: | ---: | ---: |
+| Album reference | 11.37 dB | 12.19 dB | 12.42 dB | — |
+| Studio | 9.11 dB | 10.22 dB | 11.14 dB | 0.33 dB |
+| Punch, compressor off | 9.46 dB | 10.76 dB | 11.52 dB | 0.41 dB |
+| Punch, compressor on | 11.10 dB | 12.14 dB | 12.23 dB | 0.45 dB |
+
+For each of eight chord onsets per channel, take the highest absolute sample in each window relative to RMS over the first 900 ms, then average the dB ratios. Onsets are estimated independently per channel from sustained rises in short-term power. Spectral error uses the third-octave method below. On this DI, Punch and the reference both measured −18.4 LUFS. Punch has a closer transient peak, while Studio retains the closer average tonal balance. The 20–80 ms portion of Punch is about 0.8 dB stronger relative to the chord than on the record. Quiet sounds between chords also come up slightly.
+
 ## What the cabinets model
 
 These are two minimum-phase speaker and microphone voicings for a produced guitar sound. They have neither measured impulse responses nor an identification of the original microphones. Each uses a 95 Hz high-pass, a 4 kHz low-pass and 17 bell filters. The bell filters shape the resonance, low-mid cut, cone breakup region and high-frequency roll-off. The output of each cabinet comes after its amp's transformer and before the mono blend. Both cabinet paths keep processing while bypassed so that switching can crossfade without a cold start. The cabinets add no delay or reverb. Double operates separately on the guitar signal before the amps.

@@ -1,4 +1,5 @@
 mod alignment;
+mod compressor;
 mod controller;
 mod double;
 mod eq;

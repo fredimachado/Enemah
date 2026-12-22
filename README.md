@@ -19,6 +19,7 @@ The two heads run together with one active channel each. The [circuit notes](doc
 - Try **Enemah Smooth** for less fizz on sustained chords. It uses the same cabinets with a 52% Rectifier and 48% Marshall blend. Switch between the two presets without changing Double or Spread.
 - Choose **Enemah Live** in the editor for 44.6% Red Modern and 55.4% JCM Channel A with both Enemah cabinets. It recalls both input EQs, individual output high cuts, a 0.091 ms JCM delay and Double at 12.6 ms. Input and Output stay at your current levels. The captured rig used 0 dB for both.
 - Choose **Enemah Studio** for the [stereo album match](docs/cabinets.md#enemah-studio) from a single mono guitar. Start with Input and Output at 0 dB. The preset recalls Double and Spread. Turn Double off to hear the direct take through both heads.
+- Choose **Enemah Punch** for a [more pronounced pick attack](docs/cabinets.md#enemah-punch) from the same mono guitar. It recalls both input EQs, a 60/40 blend, Double at 9.6 ms and the **Compressor** switch. Start with both trims at 0 dB. Toggle Compressor under **Mix Output** to hear its effect without changing the amp settings.
 - Click **OS 4×12** or **UK 4×12** to toggle just that cabinet between its stock curve and **Enemah**. Choose **Default** in the header to restore the original amp and cabinet settings.
 - **Cab On** switches just that speaker curve. Turn both off for a shared downstream IR loader. Turn down your monitors before auditioning the raw heads.
 - For a single instrument, choose **mono input and stereo output**. With **Double** off, both outputs carry the same performance. Turn it on to hear your original take on the left and a simulated second take on the right. Both takes run through both heads, including their cabinets.
@@ -29,7 +30,7 @@ The two heads run together with one active channel each. The [circuit notes](doc
 
 Click **Save** in the header, enter a name and press Enter. The preset appears under **User** in the preset menu. Use the arrows to step through factory and user presets. An asterisk marks unsaved changes. Saving with a factory name makes a personal copy. If a user preset already has that name, the dialog offers **Replace**.
 
-User presets recall both heads and cabinets, Blend, Invert JCM, both input EQs, all output cuts, Alignment, Double and Spread. Input level, Output level and Bypass stay with the session.
+User presets recall both heads and cabinets, Blend, Invert JCM, both input EQs, all output cuts, Compressor, Alignment, Double and Spread. Input level, Output level and Bypass stay with the session.
 
 Select a user preset and open **…** to rename or delete it. **Rename & save** includes pending edits. Deleting a preset leaves the current sound on the panel. File changes cannot be undone.
 
@@ -43,7 +44,9 @@ Choose Peaking, Low Shelf or High Shelf. Drag the graph marker to set frequency 
 
 Use **Low Cut** and **High Cut** beside each cabinet to filter that amp before the blend. The cuts follow the cabinet and work with Cab off too. **Mix Output** at the bottom right filters the final blend on both channels. All three pairs of cuts can run at once.
 
-Low Cut rolls off lows below the selected frequency (20 Hz to 1 kHz), and High Cut rolls off highs (1 to 20 kHz). Both use 6 dB/octave slopes. Press Home on a knob to turn that cut off. **Enemah Live** and **Enemah Studio** use input EQ and output cuts.
+Low Cut rolls off lows below the selected frequency (20 Hz to 1 kHz), and High Cut rolls off highs (1 to 20 kHz). Both use 6 dB/octave slopes. Press Home on a knob to turn that cut off. **Enemah Live**, **Enemah Studio** and **Enemah Punch** use input EQ and output cuts.
+
+**Compressor** runs after the mix cuts and before Output. It uses one gain change for both channels and works with Double on or off. Turn Output down to change listening volume without changing the compression. Only Enemah Punch enables it by default. The fixed makeup gain can make quieter rigs louder.
 
 ### Alignment
 

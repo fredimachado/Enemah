@@ -80,6 +80,13 @@ test('Enemah loads both matched cabs and restores the factory rig', async () => 
   await expect(plugin.parameter('JCM Input EQ')).toHaveNormalizedValue(0);
   await expect(plugin.parameter('Double')).toHaveNormalizedValue(1);
   await expect(plugin.getByRole('adjustable', { name: 'Spread' })).toHaveValueText('9.6 ms');
+  await expect(plugin.parameter('Compressor')).toHaveNormalizedValue(0);
+  await choose('Enemah Punch');
+  await expect(plugin.parameter('Compressor')).toHaveNormalizedValue(1);
+  await expect(plugin.parameter('Alignment')).toHaveNormalizedValue(0);
+  await expect(plugin.getByRole('adjustable', { name: 'Blend' })).toHaveValueText('40.0 %');
+  await plugin.getByRole('togglebutton', { name: 'Compressor' }).click();
+  await expect(plugin.parameter('Compressor')).toHaveNormalizedValue(0);
   await choose('Default');
   for (const label of ['Rectifier Enemah cab', 'JCM Enemah cab', 'JCM Channel A']) {
     await expect(plugin.parameter(label)).toHaveNormalizedValue(0);

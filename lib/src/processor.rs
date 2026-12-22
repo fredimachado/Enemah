@@ -1,4 +1,5 @@
 use crate::alignment::Alignment;
+use crate::compressor::Compressor;
 use crate::double::SecondTake;
 use crate::eq::{EqControls, OutputCuts};
 use crate::filters::{Filter, Shape::*, approach, cascade};
@@ -11,6 +12,7 @@ use soundor::prelude::*;
 struct Controls {
     amp_cuts: [[f64; 2]; 2],
     mix_cuts: [f64; 2],
+    compressor: f64,
     delay: [f64; 2],
     eq: [EqControls; 2],
     heads: [Panel; 2],
@@ -91,6 +93,7 @@ impl Controls {
                 [p.jcm_out_low_cut.into(), p.jcm_out_high_cut.into()],
             ],
             mix_cuts: [p.out_low_cut.into(), p.out_high_cut.into()],
+            compressor: p.compressor.into(),
             delay: if p.align {
                 [p.recto_delay.into(), p.jcm_delay.into()]
             } else {
@@ -125,6 +128,7 @@ impl Controls {
             let d = to - *v;
             *v = if d.abs() < 1e-7 { to } else { *v + k * d };
         };
+        slide(&mut self.compressor, target.compressor);
         slide(&mut self.input, target.input);
         slide(&mut self.output, target.output);
         slide(&mut self.dry, target.dry);
@@ -410,6 +414,7 @@ pub(crate) fn amp_responses(params: &Parameters) -> Vec<f32> {
 #[derive(Default)]
 pub struct PluginProcessor {
     cuts: [OutputCuts; 2],
+    compressor: Compressor,
     rigs: [Rig; 2],
     // Centish generates the second DI before either nonlinear stage.
     extra: SecondTake,
@@ -459,13 +464,13 @@ impl PluginProcessor {
             let sum = (1. - blend) * one + blend * (one + two) * std::f64::consts::FRAC_1_SQRT_2;
             (sum, sum)
         };
+        let a = self.cuts[0].tick(c.mix_cuts, a);
+        let b = self.cuts[1].tick(c.mix_cuts, b);
+        let gain = self.compressor.tick(a, b, c.compressor);
         let output = |wet: f64, dry: f32| {
-            ((wet * c.output).clamp(-1., 1.) * (1. - c.dry) + dry as f64 * c.dry) as f32
+            ((wet * gain * c.output).clamp(-1., 1.) * (1. - c.dry) + dry as f64 * c.dry) as f32
         };
-        [
-            output(self.cuts[0].tick(c.mix_cuts, a), left),
-            output(self.cuts[1].tick(c.mix_cuts, b), right),
-        ]
+        [output(a, left), output(b, right)]
     }
 }
 
@@ -474,6 +479,7 @@ impl Processor for PluginProcessor {
         for cuts in &mut self.cuts {
             cuts.prepare(ctx.sample_rate);
         }
+        self.compressor.prepare(ctx.sample_rate as f32);
         self.stereo = ctx.layout.main_input_channels() == 2;
         self.controls = Controls::read(ctx.params);
         self.smooth = approach(ctx.sample_rate as f32, 0.005) as f64;
@@ -491,6 +497,7 @@ impl Processor for PluginProcessor {
         for cuts in &mut self.cuts {
             cuts.reset();
         }
+        self.compressor.reset();
         self.first = true;
         self.extra.reset(self.spread);
         self.second.reset();

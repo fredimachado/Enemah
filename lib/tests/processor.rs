@@ -427,3 +427,30 @@ fn enemah_cabs_switch_independently_and_sum_in_mono() {
         assert_eq!(y, p.process(&[&x]));
     }
 }
+
+#[test]
+fn linked_compression_preserves_stereo_position_and_dry_bypass() {
+    let x = riff(8192);
+    let make = |block, enabled| {
+        TestProcessor::<PluginProcessor>::new()
+            .named_layout("guitar")
+            .sample_rate(48000.)
+            .block_size(block)
+            .parameter("double", 1.)
+            .parameter("compressor", enabled)
+            .parameter("output", -12.)
+            .build()
+    };
+    let plain = make(97, 0.).process(&[&x]);
+    let mut p = make(128, 1.);
+    let wet = p.process(&[&x]);
+    assert_ne!(wet, plain);
+    for i in 0..x.len() {
+        let cross = wet[0][i] * plain[1][i] - wet[1][i] * plain[0][i];
+        assert!(cross.abs() < 1e-7);
+    }
+    assert_eq!(wet, make(1, 1.).process(&[&x]));
+    p.reset();
+    assert_eq!(wet, p.process(&[&x]));
+    assert_eq!(x, render(&x, &[("compressor", 1.), ("bypass", 1.)]));
+}
