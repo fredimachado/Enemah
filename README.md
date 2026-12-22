@@ -39,7 +39,7 @@ The two heads run together with one active channel each. The [circuit notes](doc
 
 ### Set up your guitar and compare sounds
 
-These controls are in the development build after 0.2.0.
+New in [0.3.0](https://github.com/fredimachado/Enemah/releases/tag/v0.3.0). Your existing presets keep their sound, and Gate starts off.
 
 1. **Calibrate** above Input listens for the loudest dry peak on either input. Play a few hard chords on your usual pickup. **Apply** sets Input to aim for −1.8 dBFS, the peak of the mono DI used for the Enemah preset. This matches peak level only. You can still fine-tune Input by ear. **Retry** clears the peak. **Cancel** leaves Input alone.
 2. **Gate** starts off. Mute the strings and raise the threshold until the noise drops away. Check a softly picked note and lower the threshold if it cuts off early. The lamp turns green when open and red when closed. The gate follows Input and feeds both heads. Double uses one gated mono performance. With Double off, stereo inputs have independent gates.
@@ -47,7 +47,7 @@ These controls are in the development build after 0.2.0.
 
 ### Factory presets
 
-**Default** restores the original rig. **Enemah** recalls the reference match. Version 0.2.0 adds seven sounds. Select them from the editor's **Factory** menu to recall Double and Spread along with the amps.
+**Default** restores the original rig. **Enemah** recalls the reference match. Select any of the seven additional sounds from the editor's **Factory** menu to recall Double and Spread along with the amps.
 
 | Preset | Active channels | Try it with |
 | --- | --- | --- |
