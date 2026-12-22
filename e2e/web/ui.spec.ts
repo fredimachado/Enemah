@@ -50,6 +50,20 @@ test('keyboard output trim survives a reload', async ({page}) => {
   await expect(knob).toHaveAttribute('aria-valuetext', '-36.0 dB');
 });
 
+test('the JCM pushbutton starts out and latches in for Channel B', async ({page}) => {
+  await openPlugin(page);
+  const button = page.getByRole('button', {name: 'JCM Channel B', exact: true});
+  await expect(button).toHaveAttribute('aria-pressed', 'false');
+  await button.click();
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => savedParameters(page)).toMatchObject({jcmChannelA: false});
+  await page.reload();
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+  await button.press('Space');
+  await expect(button).toHaveAttribute('aria-pressed', 'false');
+  await expect.poll(() => savedParameters(page)).toMatchObject({jcmChannelA: true});
+});
+
 test('both gains can be changed in the real editor', async ({page}) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));

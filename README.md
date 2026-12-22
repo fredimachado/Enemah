@@ -8,12 +8,12 @@ Enemah runs one guitar through two high-gain heads in parallel. Each head has it
 
 **A** is the two-channel Mesa/Boogie Triple Rectifier model. Click **Red Modern** to switch to **Orange**. Under **Orange Mode**, select **Vintage** or **Clean**. Each row has its own six knobs. Orange Vintage and Clean share the lower row.
 
-**B** is the Marshall JCM900 4100 model with a 5881 power section. Click **Channel B** to select **Channel A**. Channel A uses Gain A and Volume A. Channel B uses Lead Gain (0–20) and Volume B. Both channels share Presence, Bass, Middle and Treble.
+**B** is the Marshall JCM900 4100 model with a 5881 power section. It starts on **Channel A** (Normal), with the round switch out and the light off. Press **PUSH ON (CH. B)** beside Volume B for **Channel B** (Lead). The red light comes on. Press again to return to A. Channel A uses Gain A and Volume A. Channel B uses Lead Gain (0–20) and Volume B. Both channels share Presence, Bass, Middle and Treble.
 
 The two heads run together with one active channel each. The [circuit notes](docs/circuits.md) list the reference revisions, stage checks and remaining estimates. The Triple uses an extrapolation from a two-channel Dual drawing and the Triple parts list. Each head has a stock 4×12 and an optional Enemah cabinet. The amp names identify the design references. No manufacturer endorsement is implied.
 
 - **Input** sets the drive into both heads. Start at 0 dB. The active Rectifier **Master** and JCM **Volume** drive their respective phase inverters and output tubes. Use **Output** to adjust the final listening level.
-- Turn **Blend** counterclockwise toward A or clockwise toward B. The readout shows both percentages. Start at 50% with Red Master at 3.5 and JCM Volume B at 5. Try **Invert JCM** if the two paths cancel when mixed.
+- Turn **Blend** counterclockwise toward A or clockwise toward B. The readout shows both percentages. Start at 50% with Red Master at 3.5 and JCM Volume A at 5. Try **Invert JCM** if the two paths cancel when mixed.
 - **Amp On** switches each branch in or out. With one amp on, it plays at full mix weight. With both off, the output is silent. **Bypass** returns the dry guitar.
 - Select **Enemah** in the header to load the [mono tone match](docs/cabinets.md). It blends 60% Red Modern and 40% JCM Channel A. Input and Output stay at your current levels. The comparison used 0 dB for each.
 - Try **Enemah Smooth** for less fizz on sustained chords. It uses the same cabinets with a 52% Rectifier and 48% Marshall blend. Switch between the two presets without changing Double or Spread.
@@ -57,7 +57,7 @@ Open **Align** to compare the Rectifier (coral) and JCM (gold). The graph shows 
 
 ### Starting settings
 
-For a sharper JCM attack, solo B with the UK cabinet on. The Channel B starting settings are Lead Gain 8.5 out of 20, Bass 5.5, Middle 7, Treble 6.5, Presence 6.5 and Volume B 5. If a saved session recalls an older sound, press Home on each of those six knobs to audition the new defaults. All remaining controls keep their host parameter IDs. New sessions default to Red Modern and Channel B.
+New sessions and the **Default** preset start on Red Modern and Marshall Channel A with Gain A and Volume A at 5. For a sharper JCM attack, solo the Marshall with the UK cabinet on and push the round switch in. Channel B starts with Lead Gain 8.5 out of 20, Bass 5.5, Middle 7, Treble 6.5, Presence 6.5 and Volume B 5. The existing **JCM Channel A** automation parameter still selects A at 1 and B at 0.
 
 The [recording research and listening plan](docs/enema-tones.md) separates evidence from the sessions and later rig descriptions.
 

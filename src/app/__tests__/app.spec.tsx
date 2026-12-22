@@ -28,7 +28,8 @@ test('every host parameter has a named control', async () => {
       if (jcmPanel.has(param.id) !== jcm) continue;
       if (alignment.has(param.id)) continue;
       const role = ({boolean: 'togglebutton', choice: 'radiogroup', float32: 'adjustable'} as const)[param.info.type];
-      expect(screen.getByRole(role, { name: param.info.label, exact: true })).toBeDefined();
+      const name = param === p.jcmChannelA ? 'JCM Channel B' : param.info.label;
+      expect(screen.getByRole(role, { name, exact: true })).toBeDefined();
     }
   }
   await user.click(screen.getByRole('radio', {name: 'Align'}));
@@ -149,8 +150,13 @@ test('the channel switches recall the independent gain knobs', async () => {
   expect(screen.getByText('A / ORANGE CLEAN')).toBeDefined();
   await user.click(button('Orange Clean mode'));
   expect(screen.getByText('A / ORANGE VINTAGE')).toBeDefined();
-  await user.click(button('JCM Channel A'));
-  expect(screen.getByText('B / NORMAL')).toBeDefined();
+  expect(screen.getByText('PUSH ON')).toBeDefined();
+  expect(screen.getByText('(CH. B)')).toBeDefined();
+  expect(screen.getByText('CH. A / NORMAL')).toBeDefined();
+  expect(p.jcmChannelA.get()).toBe(true);
+  await user.click(button('JCM Channel B'));
+  expect(screen.getByText('CH. B / LEAD')).toBeDefined();
+  expect(p.jcmChannelA.get()).toBe(false);
   for (const param of [p.orangeGain, p.jcmGainA]) {
     const before = param.get();
     dial(param.info.label).focus();
@@ -159,7 +165,10 @@ test('the channel switches recall the independent gain knobs', async () => {
     expect(param.get()).toBeGreaterThan(before);
   }
   await user.click(button('Rectifier Orange channel'));
-  await user.click(button('JCM Channel A'));
+  button('JCM Channel B').focus();
+  await user.keyboard('{Enter}');
+  expect(p.jcmChannelA.get()).toBe(true);
+  expect(screen.getByText('CH. A / NORMAL')).toBeDefined();
   expect(p.rectoGain.get()).toBe(red);
   expect(p.jcmGain.get()).toBe(lead);
 });
@@ -310,10 +319,11 @@ test('switching between Enemah voicings preserves interface levels and doubling'
   expect(p.spread.get()).toBe(13);
   expect(p.input.get()).toBe(-2);
   expect(p.output.get()).toBe(-8);
+  await user.click(button('JCM Channel B'));
   await load('Default');
   expect(p.double.get()).toBe(true);
   expect(p.spread.get()).toBe(13);
   expect(p.rectoEnemah.get() || p.jcmEnemah.get()).toBe(false);
-  expect(p.jcmChannelA.get()).toBe(false);
+  expect(p.jcmChannelA.get()).toBe(true);
   expect(p.output.get()).toBe(-8);
 });

@@ -182,7 +182,7 @@ export default defineSoundorConfig({
       orangeMid: knob('Orange Mid', 4.5),
       orangeTreble: knob('Orange Treble', 6),
       orangeGain: knob('Orange Gain', 5.8),
-      jcmChannelA: toggle('JCM Channel A', false),
+      jcmChannelA: toggle('JCM Channel A'),
       jcmVolumeA: knob('JCM Volume A', 5),
       jcmGainA: knob('JCM Gain A', 5),
       rectoEnemah: toggle('Rectifier Enemah cab', false),

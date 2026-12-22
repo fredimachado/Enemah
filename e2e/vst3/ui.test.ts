@@ -92,8 +92,11 @@ test('Enemah loads both matched cabs and restores the factory rig', async () => 
   await expect(plugin.parameter('Alignment')).toHaveNormalizedValue(1);
   await expect(plugin.getByRole('adjustable', { name: 'Blend' })).toHaveValueText('41.9 %');
   await expect(plugin.getByRole('adjustable', { name: 'JCM Output Low Cut' })).toHaveValueText('105.0 Hz');
+  await plugin.getByRole('togglebutton', { name: 'JCM Channel B' }).click();
+  await expect(plugin.parameter('JCM Channel A')).toHaveNormalizedValue(0);
   await choose('Default');
-  for (const label of ['Rectifier Enemah cab', 'JCM Enemah cab', 'JCM Channel A']) {
+  await expect(plugin.parameter('JCM Channel A')).toHaveNormalizedValue(1);
+  for (const label of ['Rectifier Enemah cab', 'JCM Enemah cab']) {
     await expect(plugin.parameter(label)).toHaveNormalizedValue(0);
   }
 });

@@ -211,10 +211,11 @@ fn double_respects_the_host_layout_and_dry_bypass() {
 fn every_panel_control_changes_its_signal_and_zero_master_mutes() {
     let x = riff(4096);
     for (key, mix) in [("recto", 0.), ("jcm", 100.)] {
-        let base = render(&x, &[("blend", mix)]);
+        // The JCM Gain and Master IDs control the lead channel.
+        let base = render(&x, &[("blend", mix), ("jcmChannelA", 0.)]);
         for knob in ["Gain", "Bass", "Mid", "Treble", "Presence", "Master", "Cab"] {
             let id = format!("{key}{knob}");
-            let y = render(&x, &[("blend", mix), (&id, 0.)]);
+            let y = render(&x, &[("blend", mix), ("jcmChannelA", 0.), (&id, 0.)]);
             assert!(
                 y.iter().zip(&base).any(|(a, b)| (a - b).abs() > 0.001),
                 "{id}"
@@ -275,6 +276,7 @@ fn channels_reset_block_boundaries_and_extremes() {
         p.reset();
         assert_eq!(y, p.process(&[&x, &silence]));
         for max in [true, false] {
+            p.set_parameter("jcmChannelA", 0.);
             for side in ["recto", "jcm"] {
                 for knob in ["Gain", "Bass", "Mid", "Treble", "Presence", "Master"] {
                     let id = format!("{side}{knob}");
@@ -363,11 +365,13 @@ fn channel_controls_are_routed_before_the_cabinets() {
     }
     args.extend([("jcmGain", 0.), ("jcmMaster", 0.)]);
     assert_eq!(base, render(&x, &args));
+    assert_eq!(render(&x, &[]), render(&x, &[("jcmChannelA", 1.)]));
     assert_eq!(
-        render(&x, &[]),
+        render(&x, &[("jcmChannelA", 0.)]),
         render(
             &x,
             &[
+                ("jcmChannelA", 0.),
                 ("orangeClean", 1.),
                 ("orangeMaster", 0.),
                 ("jcmGainA", 0.),

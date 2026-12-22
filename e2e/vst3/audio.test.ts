@@ -25,7 +25,7 @@ test('sessions restore both heads and the blend', async () => {
     'Rectifier Input EQ': 1, 'Rectifier EQ Gain': 4.5, 'Rectifier Definition': -2,
     'JCM EQ Gain': -3, 'JCM High Cut': 7400, 'Output Low Cut': 78, 'Output High Cut': 5600,
     'Orange Gain': 6, 'Orange Master': 4, 'JCM Lead Gain': 17,
-    'JCM Channel A': 1, 'JCM Gain A': 7, 'JCM Volume A': 3, Blend: 79, 'JCM Cab': 0,
+    'JCM Channel A': 0, 'JCM Gain A': 7, 'JCM Volume A': 3, Blend: 79, 'JCM Cab': 0,
   };
   for (const [key, plain] of Object.entries(settings)) await first.parameter(key).set({ plain });
   const state = await first.getState();
