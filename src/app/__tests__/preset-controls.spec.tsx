@@ -32,10 +32,37 @@ async function setup() {
   return {user, click, type, save, choose, manage};
 }
 
+test('the factory bank recalls each active channel and stereo setting without changing trims', async () => {
+  const {click, choose} = await setup();
+  const sounds = [
+    ['Sea Glass', 'Clean', 'Off', false, 6, true],
+    ['Gold Rush', 'Off', 'A', false, 6, false],
+    ['Amber Drive', 'Vintage', 'Off', false, 6, false],
+    ['Wide Open', 'Clean', 'A', true, 14, false],
+    ['Blacktop', 'Red', 'B', false, 6, false],
+    ['Drop Zone', 'Red', 'Off', true, 8.4, false],
+    ['4100 Lead', 'Off', 'B', false, 6, true],
+  ] as const;
+  expect(presets.list().filter(preset => preset.ref.source === 'factory').map(preset => preset.name))
+    .toEqual(['Default', 'Enemah', ...sounds.map(([name]) => name)]);
+  p.input.set(-2);
+  p.output.set(-8);
+  await choose('Enemah');
+  for (const [name, rectifier, marshall, double, spread, compressor] of sounds) {
+    await click('Next preset');
+    expect(presets.getSnapshot().name).toBe(name);
+    expect(!p.rectoOn.get() ? 'Off' : !p.rectoOrange.get() ? 'Red' : p.orangeClean.get() ? 'Clean' : 'Vintage')
+      .toBe(rectifier);
+    expect(!p.jcmOn.get() ? 'Off' : p.jcmChannelA.get() ? 'A' : 'B').toBe(marshall);
+    expect(p.double.get()).toBe(double);
+    expect(p.spread.get()).toBeCloseTo(spread);
+    expect(p.compressor.get()).toBe(compressor);
+    expect([p.input.get(), p.output.get()]).toEqual([-2, -8]);
+  }
+});
+
 test('a user preset recalls both rigs and Double, preserves levels and wraps in the arrow list', async () => {
   const {user, click, save, choose} = await setup();
-  expect(presets.list().filter(preset => preset.ref.source === 'factory').map(preset => preset.name))
-    .toEqual(['Default', 'Enemah']);
   await choose('Enemah');
   p.jcmDelay.set(0.164);
   p.jcmOutLowCut.set(160);

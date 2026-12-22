@@ -37,6 +37,20 @@ The two heads run together with one active channel each. The [circuit notes](doc
 - **Spread** controls the average timing difference from 3 to 20 ms. Start at 6 ms or try 13 ms for a wider image. Double starts off. Selecting **Default** preserves Double and Spread. On a stereo input, Double uses the average of the two inputs. Turning it off restores independent left and right processing. With only one output, Double folds down both takes.
 - Drag a knob vertically, use the arrow keys to adjust it, or press Home on a focused knob to recall its default.
 
+### Factory presets
+
+**Default** restores the original rig. **Enemah** remains the single reference match. The following sounds are available on main for the next release. Select them from the editor's **Factory** menu to recall Double and Spread along with the amps.
+
+| Preset | Active channels | Try it with |
+| --- | --- | --- |
+| Sea Glass | Rectifier Orange Clean | Picked chords. A 2 kHz boost brings out the strings, with compression to catch hard accents. |
+| Gold Rush | JCM A | Open chords and staccato riffs. Back off the guitar volume to soften the crunch. |
+| Amber Drive | Rectifier Orange Vintage | Sustained chords. The forward mids and rolled-off top keep the sound warm. |
+| Wide Open | Orange Clean + JCM A | Big choruses. The clean attack sits over the crunch, with Double at 14 ms. |
+| Blacktop | Red Modern + JCM B | Tracking separate rhythm takes. The Rectifier carries the lows and the Marshall adds bite. Double is off. |
+| Drop Zone | Rectifier Red Modern | Palm-muted riffs. A 155 Hz cut before the amp tightens the lows, with scooped mids and Double at 8.4 ms. |
+| 4100 Lead | JCM B | Single-note leads. A 720 Hz boost and compression help long notes stand out. |
+
 ### Your presets
 
 Click **Save** in the header, enter a name and press Enter. The preset appears under **User** in the preset menu. Use the arrows to step through factory and user presets. An asterisk marks unsaved changes. Saving with a factory name makes a personal copy. If a user preset already has that name, the dialog offers **Replace**.
