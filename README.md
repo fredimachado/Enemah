@@ -16,16 +16,11 @@ The two heads run together with one active channel each. The [circuit notes](doc
 - Turn **Blend** counterclockwise toward A or clockwise toward B. The readout shows both percentages. Start at 50% with Red Master at 3.5 and JCM Volume A at 5. Try **Invert JCM** if the two paths cancel when mixed.
 - Use the Triple's **Power** lever or the JCM's red **Power** rocker to switch each branch in or out. With one amp on, it plays at full mix weight. With both off, the output is silent. **Bypass** returns the dry guitar.
 - Check the channel lights on each faceplate. In the strip below it, press the round **Cab** button or its label to toggle the cabinet. The lamp lights when the cabinet is on. Bypassing it keeps your cabinet selection and the amp's Low Cut and High Cut settings.
-- Select **Enemah** in the header to load the [mono tone match](docs/cabinets.md). It blends 60% Red Modern and 40% JCM Channel A. Input and Output stay at your current levels. The comparison used 0 dB for each.
-- Try **Enemah Smooth** for less fizz on sustained chords. It uses the same cabinets with a 52% Rectifier and 48% Marshall blend. Switch between the two presets without changing Double or Spread.
-- Choose **Enemah Live** in the editor for 44.6% Red Modern and 55.4% JCM Channel A with both Enemah cabinets. It recalls both input EQs, individual output high cuts, a 0.091 ms JCM delay and Double at 12.6 ms. Input and Output stay at your current levels. The captured rig used 0 dB for both.
-- Choose **Enemah Studio** for the [stereo album match](docs/cabinets.md#enemah-studio) from a single mono guitar. Start with Input and Output at 0 dB. The preset recalls Double and Spread. Turn Double off to hear the direct take through both heads.
-- Choose **Enemah Punch** for a [more pronounced pick attack](docs/cabinets.md#enemah-punch) from the same mono guitar. It recalls both input EQs, a 60/40 blend, Double at 9.6 ms and the **Compressor** switch. Start with both trims at 0 dB. Toggle Compressor under **Mix Output** to hear its effect without changing the amp settings.
-- Choose **Enemah Studio Punch** for [Studio's tonal balance with Punch's attack](docs/cabinets.md#enemah-studio-punch). Start with a mono instrument input, stereo output and both trims at 0 dB. The preset sets the blend to 58.1% Rectifier and 41.9% Marshall, delays the Marshall by 0.030 ms and recalls Double at 9.6 ms with Compressor on.
+- Select **Enemah** in the header for the [reference match](docs/cabinets.md). Start with mono input, stereo output and both trims at 0 dB. The preset blends 57.2% Red Modern with 42.8% JCM Channel A, enables both Enemah cabinets and the compressor, and turns on Double with 11.6 ms Spread. Turn Double off to hear a single take through both amps.
 - Click **OS 4×12** or **UK 4×12** to toggle just that cabinet between its stock curve and **Enemah**. Choose **Default** in the header to restore the original amp and cabinet settings.
 - **Cab On** switches just that speaker curve. Turn both off for a shared downstream IR loader. Turn down your monitors before auditioning the raw heads.
 - For a single instrument, choose **mono input and stereo output**. With **Double** off, both outputs carry the same performance. Turn it on to hear your original take on the left and a simulated second take on the right. Both takes run through both heads, including their cabinets.
-- **Spread** controls the average timing difference from 3 to 20 ms. Start at 6 ms or try 13 ms for a wider image. Double starts off. Default, Enemah and Enemah Smooth preserve Double and Spread. On a stereo input, Double uses the average of the two inputs. Turning it off restores independent left and right processing. With only one output, Double folds down both takes.
+- **Spread** controls the average timing difference from 3 to 20 ms. Start at 6 ms or try 13 ms for a wider image. Double starts off. Selecting **Default** preserves Double and Spread. On a stereo input, Double uses the average of the two inputs. Turning it off restores independent left and right processing. With only one output, Double folds down both takes.
 - Drag a knob vertically, use the arrow keys to adjust it, or press Home on a focused knob to recall its default.
 
 ### Your presets
@@ -46,9 +41,9 @@ Choose Peaking, Low Shelf or High Shelf. Drag the graph marker to set frequency 
 
 Use **Low Cut** and **High Cut** beside each cabinet to filter that amp before the blend. The cuts follow the cabinet and work with Cab off too. **Mix Output** at the bottom right filters the final blend on both channels. All three pairs of cuts can run at once.
 
-Low Cut rolls off lows below the selected frequency (20 Hz to 1 kHz), and High Cut rolls off highs (1 to 20 kHz). Both use 6 dB/octave slopes. Press Home on a knob to turn that cut off. **Enemah Live**, **Enemah Studio**, **Enemah Punch** and **Enemah Studio Punch** use input EQ and output cuts.
+Low Cut rolls off lows below the selected frequency (20 Hz to 1 kHz), and High Cut rolls off highs (1 to 20 kHz). Both use 6 dB/octave slopes. Press Home on a knob to turn that cut off. The **Enemah** preset uses both input EQs and a 38 Hz low cut on the Rectifier output.
 
-**Compressor** runs after the mix cuts and before Output. Each channel responds independently, so the pick attack on one Double take won't turn down the other. It also works with Double off. Turn Output down to change listening volume without changing the compression. Enemah Punch and Enemah Studio Punch enable it by default. The fixed makeup gain can make quieter rigs louder.
+**Compressor** runs after the mix cuts and before Output. Each channel responds independently, so the pick attack on one Double take won't turn down the other. It also works with Double off. Turn Output down to change listening volume without changing the compression. The fixed makeup gain can make quieter rigs louder.
 
 ### Alignment
 

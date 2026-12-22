@@ -8,7 +8,7 @@ test('user presets survive reload, rename and delete without touching the factor
   const item = (name: string) => page.getByRole('menuitem', {name, exact: true});
   const field = page.getByRole('textbox', {name: 'Name', exact: true});
   await menu();
-  await item('Enemah Live').click();
+  await item('Enemah').click();
   await button('Save preset').click();
   await field.fill('My Live');
   await page.keyboard.press('Enter');
@@ -18,7 +18,7 @@ test('user presets survive reload, rename and delete without touching the factor
   await page.reload();
   await menu();
   await item('My Live').click();
-  await expect.poll(() => savedParameters(page)).toMatchObject({double: true, align: true, jcmInEqGain: 5});
+  await expect.poll(() => savedParameters(page)).toMatchObject({double: true, align: true, compressor: true, jcmInEqFreq: 840});
   await button('Manage presets').click();
   await item('Rename preset').click();
   await field.fill('Rehearsal');
@@ -29,7 +29,7 @@ test('user presets survive reload, rename and delete without touching the factor
   await button('Delete').click();
   await menu();
   await expect(item('Rehearsal')).toHaveCount(0);
-  await expect(item('Enemah Live')).toBeVisible();
+  await expect(item('Enemah')).toBeVisible();
 });
 
 test('the static amp curves work with playback stopped', async ({page}) => {

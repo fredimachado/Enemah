@@ -80,35 +80,19 @@ test('Enemah loads both matched cabs and restores the factory rig', async () => 
   for (const label of ['Rectifier Enemah cab', 'JCM Enemah cab', 'JCM Channel A']) {
     await expect(plugin.parameter(label)).toHaveNormalizedValue(1);
   }
-  await expect(plugin.getByRole('adjustable', { name: 'Blend' })).toHaveValueText('40.0 %');
-  await choose('Enemah Smooth');
-  await expect(plugin.getByRole('adjustable', { name: 'Blend' })).toHaveValueText('48.0 %');
-  await expect(plugin.getByRole('adjustable', { name: 'JCM Gain A' })).toHaveValueText('9.5');
-  await choose('Enemah Live');
+  for (const label of ['JCM Input EQ', 'Alignment', 'Double', 'Compressor']) {
+    await expect(plugin.parameter(label)).toHaveNormalizedValue(1);
+  }
   await expect(plugin.getByRole('adjustable', { name: 'Rectifier Gain', exact: true })).toHaveValueText('9.0');
-  await expect(plugin.getByRole('adjustable', { name: 'Blend' })).toHaveValueText('55.4 %');
-  await expect(plugin.parameter('Alignment')).toHaveNormalizedValue(1);
-  await expect(plugin.parameter('Double')).toHaveNormalizedValue(1);
-  await expect(plugin.getByRole('adjustable', { name: 'Spread' })).toHaveValueText('12.6 ms');
-  await choose('Enemah Studio');
-  await expect(plugin.getByRole('adjustable', { name: 'Blend' })).toHaveValueText('42.0 %');
+  await expect(plugin.getByRole('adjustable', { name: 'JCM Gain A' })).toHaveValueText('10.0');
   await expect(plugin.getByRole('adjustable', { name: 'JCM Bass' })).toHaveValueText('6.0');
-  await expect(plugin.getByRole('adjustable', { name: 'Output Low Cut', exact: true })).toHaveValueText('26.0 Hz');
-  await expect(plugin.parameter('JCM Input EQ')).toHaveNormalizedValue(0);
-  await expect(plugin.parameter('Double')).toHaveNormalizedValue(1);
-  await expect(plugin.getByRole('adjustable', { name: 'Spread' })).toHaveValueText('9.6 ms');
-  await expect(plugin.parameter('Compressor')).toHaveNormalizedValue(0);
-  await choose('Enemah Punch');
-  await expect(plugin.parameter('Compressor')).toHaveNormalizedValue(1);
-  await expect(plugin.parameter('Alignment')).toHaveNormalizedValue(0);
-  await expect(plugin.getByRole('adjustable', { name: 'Blend' })).toHaveValueText('40.0 %');
+  await expect(plugin.getByRole('adjustable', { name: 'Blend' })).toHaveValueText('42.8 %');
+  await expect(plugin.getByRole('adjustable', { name: 'Spread' })).toHaveValueText('11.6 ms');
+  await expect(plugin.getByRole('adjustable', { name: 'Rectifier Output Low Cut' })).toHaveValueText('38.0 Hz');
   await plugin.getByRole('togglebutton', { name: 'Compressor' }).click();
   await expect(plugin.parameter('Compressor')).toHaveNormalizedValue(0);
-  await choose('Enemah Studio Punch');
+  await choose('Enemah');
   await expect(plugin.parameter('Compressor')).toHaveNormalizedValue(1);
-  await expect(plugin.parameter('Alignment')).toHaveNormalizedValue(1);
-  await expect(plugin.getByRole('adjustable', { name: 'Blend' })).toHaveValueText('41.9 %');
-  await expect(plugin.getByRole('adjustable', { name: 'JCM Output Low Cut' })).toHaveValueText('105.0 Hz');
   await plugin.getByRole('togglebutton', { name: 'JCM Channel B' }).click();
   await expect(plugin.parameter('JCM Channel A')).toHaveNormalizedValue(0);
   await choose('Default');

@@ -34,8 +34,9 @@ async function setup() {
 
 test('a user preset recalls both rigs and Double, preserves levels and wraps in the arrow list', async () => {
   const {user, click, save, choose} = await setup();
-  await choose('Enemah Live');
-  p.compressor.set(true);
+  expect(presets.list().filter(preset => preset.ref.source === 'factory').map(preset => preset.name))
+    .toEqual(['Default', 'Enemah']);
+  await choose('Enemah');
   p.jcmDelay.set(0.164);
   p.jcmOutLowCut.set(160);
   p.rectoOutHighCut.set(3500);
@@ -57,9 +58,9 @@ test('a user preset recalls both rigs and Double, preserves levels and wraps in 
   expect(presets.getSnapshot().name).toBe('My rig');
   expect(p.compressor.get()).toBe(true);
   expect(p.jcmChannelA.get()).toBe(true);
-  expect(p.blend.get()).toBeCloseTo(55.4);
-  expect(p.jcmInEqGain.get()).toBe(5);
-  expect(p.rectoInLowCut.get()).toBeCloseTo(183.56);
+  expect(p.blend.get()).toBeCloseTo(42.8);
+  expect(p.jcmInEqGain.get()).toBeCloseTo(-2.1);
+  expect(p.rectoInLowCut.get()).toBe(32);
   expect(p.jcmDelay.get()).toBeCloseTo(0.164, 3);
   expect(p.jcmOutLowCut.get()).toBe(160);
   expect(p.rectoOutHighCut.get()).toBe(3500);
