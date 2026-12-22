@@ -47,10 +47,11 @@ function Lamp({lit, orange = false}: {lit: boolean; orange?: boolean}) {
   return <View style={[s.light, {backgroundColor: lit ? (orange ? '#ff9819' : '#ff3926') : '#473936'}]} />;
 }
 
-type SwitchParameter = typeof p.rectoOn | typeof p.jcmOn | typeof p.rectoOrange | typeof p.orangeClean;
+type CabParameter = typeof p.rectoCab | typeof p.jcmCab;
+type SwitchParameter = typeof p.rectoOn | typeof p.jcmOn | typeof p.rectoOrange | typeof p.orangeClean | CabParameter;
 
-function PanelSwitch({parameter, hint, width, children}: {
-  parameter: SwitchParameter; hint: string; width: number; children: ReactNode;
+function PanelSwitch({parameter, hint, width, dark, children}: {
+  parameter: SwitchParameter; hint: string; width: number; dark?: boolean; children: ReactNode;
 }) {
   const checked = useParameter(parameter);
   return (
@@ -59,7 +60,7 @@ function PanelSwitch({parameter, hint, width, children}: {
       onPress={() => parameter.set(!parameter.get(), {history: true})}
       style={({pressed, hovered, focusVisible}) => [s.panelSwitch, {
         width, opacity: pressed ? 0.75 : 1, backgroundColor: hovered ? '#ffffff24' : 'transparent',
-        outlineWidth: focusVisible ? 2 : 0, outlineColor: '#111820',
+        outlineWidth: focusVisible ? 2 : 0, outlineColor: dark ? '#fffdf6' : '#111820',
       }]}>
       {children}
     </Pressable>
@@ -142,6 +143,26 @@ function MarshallScale({ lead }: { lead: boolean }) {
   });
 }
 
+function CabinetSwitch({parameter, on}: {parameter: CabParameter; on: boolean}) {
+  const color = parameter === p.rectoCab ? '#ff795e' : '#ffd076';
+  return (
+    <PanelSwitch parameter={parameter} width={94} dark hint="Enable or bypass this cabinet">
+      <View style={s.cabSwitch}>
+        <View style={[s.cap, on ? s.capIn : s.capOut]}>
+          <View style={[s.lens, on && {backgroundColor: color, boxShadow: [
+            {blur: 8, color}, {inset: true, offsetY: -3, blur: 4, color: '#6b1d0177'},
+          ]}]}>
+            {on && <View style={s.highlight} />}
+          </View>
+        </View>
+        <View style={{width: 31, gap: 2}}>
+          <Text style={s.cabLabel}>CAB</Text>
+          <Text style={[s.cabLabel, {color: on ? color : '#b1b8bc'}]}>{on ? 'ON' : 'OFF'}</Text>
+        </View>
+      </View>
+    </PanelSwitch>
+  );
+}
 
 function CabCut({dial, label}: {dial: typeof p.rectoOutLowCut | typeof p.rectoOutHighCut |
   typeof p.jcmOutLowCut | typeof p.jcmOutHighCut; label: string}) {
@@ -166,8 +187,6 @@ export function Head({ recto }: { recto: boolean }) {
   const channelA = useParameter(p.jcmChannelA);
   const height = recto ? 348 : 248;
   const accent = recto ? 'coral' : 'lime';
-  const status = recto ? (orange ? (clean ? 'ORANGE / CLEAN' : 'ORANGE / VINTAGE') : 'RED / MODERN')
-    : (channelA ? 'CH. A / NORMAL' : 'CH. B / LEAD');
   return (
     <View style={{width: 1160, height}}>
       <Image source={recto ? steel : gold} style={[s.plate, {height}]} />
@@ -194,18 +213,14 @@ export function Head({ recto }: { recto: boolean }) {
       <View style={s.strip}>
         <View style={s.brand}>
           <Text style={s.title}>{recto ? 'TRIPLE RECTIFIER' : 'JCM 900'}</Text>
+          <View style={s.divider} />
           <Text style={s.sub}>{recto ? 'SOLO HEAD  ·  150 W' : '4100  ·  100 W'}</Text>
-        </View>
-        <View style={s.status}>
-          <Lamp lit={active} orange={recto && orange} />
-          <Text style={[s.channel, {color: recto ? '#ff927c' : '#ffd076'}]}>{active ? status : 'POWER OFF'}</Text>
         </View>
         <View style={s.cab}>
           <Image source={cabinet} style={{width: 44, height: 40, opacity: cabOn ? 1 : 0.38}} />
           <Toggle parameter={voice} label="ENEMAH" offLabel={recto ? 'OS 4×12' : 'UK 4×12'}
             accessibilityLabel={voice.info.label} style={s.switch} color={accent} />
-          <Toggle parameter={cab} label="CAB ON" offLabel="CAB OFF" accessibilityLabel={cab.info.label}
-            style={s.switch} color={accent} />
+          <CabinetSwitch parameter={cab} on={cabOn} />
         </View>
         <View style={[s.controls, {opacity: active ? 1 : 0.56}]}>
           <CabCut dial={recto ? p.rectoOutLowCut : p.jcmOutLowCut} label="Low Cut" />
@@ -248,15 +263,26 @@ const s = StyleSheet.create({
 
   controls: {flexDirection: 'row', alignItems: 'center'},
   strip: {height: 69, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 19},
-  brand: {width: 227, gap: 3},
-  title: {fontSize: 19, fontWeight: 900, fontStyle: 'italic', color: '#fffdf6', letterSpacing: -0.6},
-  sub: {fontSize: 10, color: '#f2f0e6', letterSpacing: 1.6},
-  status: {flex: 1, height: 34, paddingLeft: 22, borderLeftWidth: 1, borderColor: '#535a5f',
-    flexDirection: 'row', alignItems: 'center', gap: 9},
-  channel: {fontSize: 12, fontWeight: 'bold', letterSpacing: 1},
+  brand: {flex: 1, flexDirection: 'row', alignItems: 'center', gap: 20},
+  title: {fontSize: 30, fontWeight: 900, fontStyle: 'italic', color: '#fffdf6', letterSpacing: -0.8},
+  divider: {width: 1, height: 24, backgroundColor: '#535a5f'},
+  sub: {fontSize: 13, color: '#d5d8d7', letterSpacing: 1.6},
   cab: {flexDirection: 'row', alignItems: 'center', paddingLeft: 14, borderLeftWidth: 1,
     borderColor: '#535a5f', gap: 8, marginRight: 10},
   switch: {width: 94, alignSelf: 'center'},
+  cabSwitch: {flexDirection: 'row', alignItems: 'center', gap: 9},
+  cabLabel: {color: '#f2f0e6', fontWeight: 'bold', fontSize: 11, letterSpacing: 1},
+  cap: {width: 36, height: 36, borderRadius: 18, borderWidth: 3, borderColor: '#090a0c',
+    alignItems: 'center', justifyContent: 'center'},
+  capOut: {backgroundColor: '#36393c', boxShadow: [
+    {offsetY: 2, blur: 4, color: '#000b'}, {inset: true, offsetY: 1, blur: 1, color: '#fff5'},
+  ]},
+  capIn: {backgroundColor: '#212529', boxShadow: [
+    {offsetY: 1, blur: 1, color: '#fff4'}, {inset: true, offsetY: 2, blur: 5, color: '#000b'},
+  ]},
+  lens: {width: 11, height: 11, borderRadius: 6, backgroundColor: '#493633',
+    boxShadow: [{inset: true, offsetY: 1, blur: 2, color: '#0009'}]},
+  highlight: {width: 4, height: 3, borderRadius: 2, backgroundColor: '#fff9', marginLeft: 2, marginTop: 2},
   cut: {width: 126, flexDirection: 'row', alignItems: 'center', gap: 4},
   cutLabel: {color: '#f2f0e6', fontSize: 12, fontWeight: 'bold'},
   cutValue: {color: '#e1e3df', fontSize: 12},

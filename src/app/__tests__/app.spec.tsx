@@ -145,17 +145,16 @@ test('the channel switches recall the independent gain knobs', async () => {
   const red = p.rectoGain.get();
   const lead = p.jcmGain.get();
   await user.click(button('Orange Clean mode'));
-  expect(screen.getByText('RED / MODERN')).toBeDefined();
+  expect(p.rectoOrange.get()).toBe(false);
   await user.click(button('Rectifier Orange channel'));
-  expect(screen.getByText('ORANGE / CLEAN')).toBeDefined();
+  expect(p.rectoOrange.get()).toBe(true);
+  expect(p.orangeClean.get()).toBe(true);
   await user.click(button('Orange Clean mode'));
-  expect(screen.getByText('ORANGE / VINTAGE')).toBeDefined();
+  expect(p.orangeClean.get()).toBe(false);
   expect(screen.getByText('PUSH ON')).toBeDefined();
   expect(screen.getByText('(CH. B)')).toBeDefined();
-  expect(screen.getByText('CH. A / NORMAL')).toBeDefined();
   expect(p.jcmChannelA.get()).toBe(true);
   await user.click(button('JCM Channel B'));
-  expect(screen.getByText('CH. B / LEAD')).toBeDefined();
   expect(p.jcmChannelA.get()).toBe(false);
   for (const param of [p.orangeGain, p.jcmGainA]) {
     const before = param.get();
@@ -168,7 +167,7 @@ test('the channel switches recall the independent gain knobs', async () => {
   button('JCM Channel B').focus();
   await user.keyboard('{Enter}');
   expect(p.jcmChannelA.get()).toBe(true);
-  expect(screen.getByText('CH. A / NORMAL')).toBeDefined();
+  expect(p.rectoOrange.get()).toBe(false);
   expect(p.rectoGain.get()).toBe(red);
   expect(p.jcmGain.get()).toBe(lead);
 });

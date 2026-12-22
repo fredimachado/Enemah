@@ -50,6 +50,22 @@ test('keyboard output trim survives a reload', async ({page}) => {
   await expect(knob).toHaveAttribute('aria-valuetext', '-36.0 dB');
 });
 
+test('the cabinet pushbuttons work independently by click and keyboard', async ({page}) => {
+  await openPlugin(page);
+  const recto = page.getByRole('button', {name: 'Rectifier Cab', exact: true});
+  const jcm = page.getByRole('button', {name: 'JCM Cab', exact: true});
+  await expect(recto).toHaveAttribute('aria-pressed', 'true');
+  await recto.click();
+  await expect(recto).toHaveAttribute('aria-pressed', 'false');
+  await expect(jcm).toHaveAttribute('aria-pressed', 'true');
+  await jcm.press('Space');
+  await recto.press('Enter');
+  await expect.poll(() => savedParameters(page)).toMatchObject({rectoCab: true, jcmCab: false});
+  await page.reload();
+  await expect(recto).toHaveAttribute('aria-pressed', 'true');
+  await expect(jcm).toHaveAttribute('aria-pressed', 'false');
+});
+
 test('the channel and power switches latch independently across reloads', async ({page}) => {
   await openPlugin(page);
   const button = (name: string) => page.getByRole('button', {name, exact: true});
