@@ -1,6 +1,23 @@
 import { launchPlugin } from '@soundor/vitest-e2e';
 import { expect, test } from 'vitest';
 
+test('the two Mesa selectors and both power switches drive independent host parameters', async () => {
+  const plugin = await launchPlugin();
+  const toggle = (name: string) => plugin.getByRole('togglebutton', {name, exact: true}).click();
+  await toggle('Orange Clean mode');
+  await expect(plugin.parameter('Rectifier Orange channel')).toHaveNormalizedValue(0);
+  await toggle('Rectifier Orange channel');
+  await toggle('Rectifier');
+  await expect(plugin.parameter('Rectifier')).toHaveNormalizedValue(0);
+  await expect(plugin.parameter('JCM')).toHaveNormalizedValue(1);
+  await toggle('JCM');
+  await toggle('Rectifier');
+  await expect(plugin.parameter('JCM')).toHaveNormalizedValue(0);
+  await expect(plugin.parameter('Rectifier')).toHaveNormalizedValue(1);
+  await expect(plugin.parameter('Rectifier Orange channel')).toHaveNormalizedValue(1);
+  await expect(plugin.parameter('Orange Clean mode')).toHaveNormalizedValue(1);
+});
+
 test('Auto Align uses the amp responses before any guitar audio arrives', async () => {
   const plugin = await launchPlugin();
   await plugin.getByRole('radio', {name: 'Align'}).click();

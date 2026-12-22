@@ -50,6 +50,25 @@ test('keyboard output trim survives a reload', async ({page}) => {
   await expect(knob).toHaveAttribute('aria-valuetext', '-36.0 dB');
 });
 
+test('the channel and power switches latch independently across reloads', async ({page}) => {
+  await openPlugin(page);
+  const button = (name: string) => page.getByRole('button', {name, exact: true});
+  await button('Orange Clean mode').click();
+  await expect(button('Rectifier Orange channel')).toHaveAttribute('aria-pressed', 'false');
+  await button('Rectifier Orange channel').press('Space');
+  await button('JCM').click();
+  await button('Rectifier').press('Enter');
+  await expect.poll(() => savedParameters(page)).toMatchObject({
+    orangeClean: true, rectoOrange: true, rectoOn: false, jcmOn: false,
+  });
+  await page.reload();
+  await expect(button('JCM')).toHaveAttribute('aria-pressed', 'false');
+  await button('Rectifier').click();
+  await expect(button('Rectifier Orange channel')).toHaveAttribute('aria-pressed', 'true');
+  await expect(button('Orange Clean mode')).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(() => savedParameters(page)).toMatchObject({rectoOn: true, jcmOn: false});
+});
+
 test('the JCM pushbutton starts out and latches in for Channel B', async ({page}) => {
   await openPlugin(page);
   const button = page.getByRole('button', {name: 'JCM Channel B', exact: true});

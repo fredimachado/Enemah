@@ -6,7 +6,7 @@ Enemah runs one guitar through two high-gain heads in parallel. Each head has it
 
 ## Play
 
-**A** is the two-channel Mesa/Boogie Triple Rectifier model. Click **Red Modern** to switch to **Orange**. Under **Orange Mode**, select **Vintage** or **Clean**. Each row has its own six knobs. Orange Vintage and Clean share the lower row.
+**A** is the two-channel Mesa/Boogie Triple Rectifier model. Flip the channel lever up for **Orange** (upper row) or down for **Red Modern** (lower row). Set **Orange Gain** to **High Gain** for Vintage or **Clean** for clean tones. Both modes share the six Orange knobs. You can set the Orange mode while playing Red. The original head's rear-panel selectors are on the faceplate here.
 
 **B** is the Marshall JCM900 4100 model with a 5881 power section. It starts on **Channel A** (Normal), with the round switch out and the light off. Press **PUSH ON (CH. B)** beside Volume B for **Channel B** (Lead). The red light comes on. Press again to return to A. Channel A uses Gain A and Volume A. Channel B uses Lead Gain (0–20) and Volume B. Both channels share Presence, Bass, Middle and Treble.
 
@@ -14,7 +14,8 @@ The two heads run together with one active channel each. The [circuit notes](doc
 
 - **Input** sets the drive into both heads. Start at 0 dB. The active Rectifier **Master** and JCM **Volume** drive their respective phase inverters and output tubes. Use **Output** to adjust the final listening level.
 - Turn **Blend** counterclockwise toward A or clockwise toward B. The readout shows both percentages. Start at 50% with Red Master at 3.5 and JCM Volume A at 5. Try **Invert JCM** if the two paths cancel when mixed.
-- **Amp On** switches each branch in or out. With one amp on, it plays at full mix weight. With both off, the output is silent. **Bypass** returns the dry guitar.
+- Use the Triple's **Power** lever or the JCM's red **Power** rocker to switch each branch in or out. With one amp on, it plays at full mix weight. With both off, the output is silent. **Bypass** returns the dry guitar.
+- The strip under each head shows its active channel and holds its cabinet selector, cabinet switch, and Low Cut and High Cut knobs.
 - Select **Enemah** in the header to load the [mono tone match](docs/cabinets.md). It blends 60% Red Modern and 40% JCM Channel A. Input and Output stay at your current levels. The comparison used 0 dB for each.
 - Try **Enemah Smooth** for less fizz on sustained chords. It uses the same cabinets with a 52% Rectifier and 48% Marshall blend. Switch between the two presets without changing Double or Spread.
 - Choose **Enemah Live** in the editor for 44.6% Red Modern and 55.4% JCM Channel A with both Enemah cabinets. It recalls both input EQs, individual output high cuts, a 0.091 ms JCM delay and Double at 12.6 ms. Input and Output stay at your current levels. The captured rig used 0 dB for both.

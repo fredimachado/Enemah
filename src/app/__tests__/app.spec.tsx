@@ -145,11 +145,11 @@ test('the channel switches recall the independent gain knobs', async () => {
   const red = p.rectoGain.get();
   const lead = p.jcmGain.get();
   await user.click(button('Orange Clean mode'));
-  expect(screen.getByText('A / RED MODERN')).toBeDefined();
+  expect(screen.getByText('RED / MODERN')).toBeDefined();
   await user.click(button('Rectifier Orange channel'));
-  expect(screen.getByText('A / ORANGE CLEAN')).toBeDefined();
+  expect(screen.getByText('ORANGE / CLEAN')).toBeDefined();
   await user.click(button('Orange Clean mode'));
-  expect(screen.getByText('A / ORANGE VINTAGE')).toBeDefined();
+  expect(screen.getByText('ORANGE / VINTAGE')).toBeDefined();
   expect(screen.getByText('PUSH ON')).toBeDefined();
   expect(screen.getByText('(CH. B)')).toBeDefined();
   expect(screen.getByText('CH. A / NORMAL')).toBeDefined();

@@ -1,19 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="228" viewBox="0 0 1160 228">
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="248" viewBox="0 0 1160 248">
   <defs>
     <linearGradient id="metal" x2="0%" y2="100%">
-      <stop stop-color="#f6da96"/><stop offset=".04" stop-color="#cea25e"/>
-      <stop offset=".24" stop-color="#f6da96"/><stop offset=".95" stop-color="#cea25e"/><stop offset="1" stop-color="#eeaa32"/>
+      <stop stop-color="#f6da96"/><stop offset=".06" stop-color="#cea25e"/>
+      <stop offset=".37" stop-color="#f6da96"/><stop offset="1" stop-color="#d7ab68"/>
     </linearGradient>
-    <linearGradient id="edge" x2="0%" y2="100%">
-      <stop stop-color="#42474d"/><stop offset=".5" stop-color="#1b2024"/><stop offset="1" stop-color="#111417"/>
+    <linearGradient id="strip" x2="0%" y2="100%">
+      <stop stop-color="#2b3136"/><stop offset="1" stop-color="#171b20"/>
     </linearGradient>
-    <g id="bolt"><circle r="6" fill="#16191c" stroke="#ffffff" stroke-opacity=".42"/><circle r="4.6" fill="url(#edge)"/><path stroke="#101113" stroke-width="1.8" d="M-3 2L3 -2"/></g>
   </defs>
-  <rect x=".5" y=".5" width="1159" height="227" rx="6" fill="url(#metal)" stroke="#cea25e"/>
-  <path fill="url(#edge)" d="M6 1H198V227H6Q1 227 1 222V6Q1 1 6 1Z"/>
-  <path fill="#eeaa32" d="M198 1h5v226h-5z"/>
-  <path stroke="#000" stroke-opacity=".22" d="M915 23v182"/>
-  <path stroke="#fff" stroke-opacity=".45" d="M916 23v182"/>
-  <use href="#bolt" x="15" y="15"/><use href="#bolt" x="15" y="213"/>
-  <use href="#bolt" x="1145" y="15"/><use href="#bolt" x="1145" y="213"/>
+  <path fill="url(#metal)" d="M0 7Q0 0 7 0H1153Q1160 0 1160 7V179H0Z"/>
+  <path fill="url(#strip)" d="M0 179H1160V241Q1160 248 1153 248H7Q0 248 0 241Z"/>
+  <path stroke="#121414" stroke-opacity=".32" d="M396 25v129M892 25v129"/>
+  <path stroke="#fff" stroke-opacity=".45" d="M395 25v129M891 25v129"/>
 </svg>
