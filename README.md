@@ -39,7 +39,7 @@ The two heads run together with one active channel each. The [circuit notes](doc
 
 ### Factory presets
 
-**Default** restores the original rig. **Enemah** remains the single reference match. The following sounds are available on main for the next release. Select them from the editor's **Factory** menu to recall Double and Spread along with the amps.
+**Default** restores the original rig. **Enemah** recalls the reference match. Version 0.2.0 adds seven sounds. Select them from the editor's **Factory** menu to recall Double and Spread along with the amps.
 
 | Preset | Active channels | Try it with |
 | --- | --- | --- |

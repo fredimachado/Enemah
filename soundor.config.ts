@@ -82,7 +82,7 @@ const inputEq = {
 
 export default defineSoundorConfig({
   plugin: {
-    id: 'io.github.fredimachado.enemah', name: 'Enemah', version: '0.1.0',
+    id: 'io.github.fredimachado.enemah', name: 'Enemah', version: '0.2.0',
     vendor: { name: 'Fredi Machado' }, kind: 'effect', categories: ['distortion'],
   },
   audio: {
