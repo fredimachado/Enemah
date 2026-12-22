@@ -3,6 +3,7 @@ use crate::compressor::Compressor;
 use crate::double::SecondTake;
 use crate::eq::{EqControls, OutputCuts};
 use crate::filters::{Filter, Shape::*, approach, cascade};
+use crate::gate::Gate;
 use crate::input_eq::InputEq;
 use crate::power::Power;
 use crate::preamp::{Marshall, Mode, Panel, Recto, log_pot};
@@ -413,6 +414,9 @@ pub(crate) fn amp_responses(params: &Parameters) -> Vec<f32> {
 
 #[derive(Default)]
 pub struct PluginProcessor {
+    gates: [Gate; 3],
+    calibration_id: u32,
+    raw_peak: f32,
     cuts: [OutputCuts; 2],
     compressors: [Compressor; 2],
     rigs: [Rig; 2],
@@ -431,15 +435,24 @@ pub struct PluginProcessor {
 }
 
 impl PluginProcessor {
-    fn frame(&mut self, left: f32, right: f32, stereo_out: bool) -> [f32; 2] {
+    fn frame(&mut self, left: f32, right: f32, stereo_out: bool, threshold: f32) -> [f32; 2] {
         let c = &self.controls;
         let blend = self.double as f64;
         let gain = c.input as f32;
-        let mono = 0.5 * (left + right) * gain;
+        // Keep detectors warm across Double fades. Both takes share one gated DI.
+        let mono = self.gates[0].tick(0.5 * (left + right) * gain, threshold);
+        let (direct_l, direct_r) = if self.stereo {
+            (
+                self.gates[1].tick(left * gain, threshold),
+                self.gates[2].tick(right * gain, threshold),
+            )
+        } else {
+            (mono, mono)
+        };
         // Preserve independent stereo processing at Double=0. With
         // Double on, use Centish's mono source for both performances.
         let direct = if self.stereo {
-            (1. - self.double) * (left * gain) + self.double * mono
+            (1. - self.double) * direct_l + self.double * mono
         } else {
             mono
         };
@@ -454,7 +467,7 @@ impl PluginProcessor {
         };
         let (a, b) = if stereo_out {
             let plain = if self.stereo && self.double < 1. {
-                self.rigs[1].tick(right * gain, c)
+                self.rigs[1].tick(direct_r, c)
             } else {
                 one
             };
@@ -480,6 +493,9 @@ impl PluginProcessor {
 
 impl Processor for PluginProcessor {
     fn prepare(&mut self, ctx: &PrepareContext) {
+        for gate in &mut self.gates {
+            gate.prepare(ctx.sample_rate as f32);
+        }
         for cuts in &mut self.cuts {
             cuts.prepare(ctx.sample_rate);
         }
@@ -500,6 +516,9 @@ impl Processor for PluginProcessor {
         self.reset();
     }
     fn reset(&mut self) {
+        for gate in &mut self.gates {
+            gate.reset();
+        }
         for cuts in &mut self.cuts {
             cuts.reset();
         }
@@ -522,6 +541,22 @@ impl Processor for PluginProcessor {
         let mut r = channels.next();
         let target = Controls::read(ctx.params);
         let double = f32::from(ctx.params.double);
+        let threshold = if ctx.params.gate <= -90. {
+            0.
+        } else {
+            db(ctx.params.gate) as f32
+        };
+        let request = ctx
+            .resources
+            .calibration_request
+            .get()
+            .and_then(|v| v.first())
+            .copied()
+            .unwrap_or(0);
+        if request != self.calibration_id {
+            self.calibration_id = request;
+            self.raw_peak = 0.;
+        }
         let spread = ctx.params.spread / 1000.;
         let clean = |x: f32| {
             if x.is_finite() {
@@ -569,14 +604,30 @@ impl Processor for PluginProcessor {
             } else {
                 dry_l
             };
-            let [a, b] = self.frame(dry_l, dry_r, r.is_some());
-            self.peaks[0] =
-                self.peaks[0].max(dry_l.abs().max(dry_r.abs()) * self.controls.input as f32);
+            let raw = dry_l.abs().max(dry_r.abs());
+            if request != 0 {
+                self.raw_peak = self.raw_peak.max(raw);
+            }
+            let [a, b] = self.frame(dry_l, dry_r, r.is_some(), threshold);
+            self.peaks[0] = self.peaks[0].max(raw * self.controls.input as f32);
             self.peaks[1] = self.peaks[1].max(a.abs().max(b.abs()));
             *left = a;
             if let Some(right) = r.as_mut() {
                 right[i] = b;
             }
+        }
+        let gain = if self.stereo && self.double < 0.5 {
+            self.gates[1].gain().max(self.gates[2].gain())
+        } else {
+            self.gates[0].gain()
+        };
+        ctx.streams.gate_gain.publish(gain);
+        if request != 0
+            && let [id, peak, ..] = ctx.streams.calibration.buffer_mut()
+        {
+            *id = request as f32;
+            *peak = self.raw_peak;
+            ctx.streams.calibration.commit(2);
         }
         ctx.streams
             .input_peak

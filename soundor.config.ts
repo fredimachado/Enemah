@@ -102,8 +102,17 @@ export default defineSoundorConfig({
     minWidth: 960, minHeight: 768, maxWidth: 1800, maxHeight: 1440 },
   runtimes: [vst3Runtime(), webRuntime({ inputs: './web/inputs.ts' })],
   native: {
-    streams: { inputPeak: { type: 'float32' }, outputPeak: { type: 'float32' } },
-    methods: { ampResponses: { returns: 'buffer<float32>' } },
+    streams: {
+      inputPeak: { type: 'float32' }, outputPeak: { type: 'float32' },
+      gateGain: { type: 'float32' },
+      calibration: { type: 'buffer<float32>', maxLength: 2 },
+    },
+    resources: { calibrationRequest: { type: 'buffer<uint32>' } },
+    methods: {
+      ampResponses: { returns: 'buffer<float32>' },
+      startCalibration: { returns: 'uint32' },
+      stopCalibration: { returns: 'void' },
+    },
   },
   presets: [
     { id: 'default', name: 'Default', parameters: {} },
@@ -166,6 +175,40 @@ export default defineSoundorConfig({
   ],
   schema: {
     version: 1,
+    types: {
+      CompareSide: { enum: ['a', 'b'] },
+      EqMode: { enum: inputEqOptions.map(option => option.value) },
+      PresetSource: { enum: ['factory', 'user'] },
+      SlotPreset: { struct: { source: 'PresetSource', id: 'string' } },
+      // The active rig stays in parameters. Only the other rig needs a snapshot.
+      CompareSnapshot: { struct: {
+        preset: 'SlotPreset?',
+        rectoOn: 'boolean', rectoGain: 'float32', rectoBass: 'float32', rectoMid: 'float32',
+        rectoTreble: 'float32', rectoPresence: 'float32', rectoMaster: 'float32',
+        rectoCab: 'boolean', rectoEnemah: 'boolean', rectoOrange: 'boolean', orangeClean: 'boolean',
+        orangeMaster: 'float32', orangePresence: 'float32', orangeBass: 'float32',
+        orangeMid: 'float32', orangeTreble: 'float32', orangeGain: 'float32',
+        jcmOn: 'boolean', jcmGain: 'float32', jcmBass: 'float32', jcmMid: 'float32',
+        jcmTreble: 'float32', jcmPresence: 'float32', jcmMaster: 'float32',
+        jcmCab: 'boolean', jcmEnemah: 'boolean', jcmChannelA: 'boolean',
+        jcmVolumeA: 'float32', jcmGainA: 'float32',
+        rectoInEq: 'boolean', rectoInEqType: 'EqMode', rectoInEqFreq: 'float32',
+        rectoInEqQ: 'float32', rectoInEqGain: 'float32', rectoDefinition: 'float32',
+        rectoInLowCut: 'float32', rectoInHighCut: 'float32',
+        rectoOutLowCut: 'float32', rectoOutHighCut: 'float32',
+        jcmInEq: 'boolean', jcmInEqType: 'EqMode', jcmInEqFreq: 'float32',
+        jcmInEqQ: 'float32', jcmInEqGain: 'float32', jcmDefinition: 'float32',
+        jcmInLowCut: 'float32', jcmInHighCut: 'float32',
+        jcmOutLowCut: 'float32', jcmOutHighCut: 'float32',
+        align: 'boolean', invert: 'boolean', rectoDelay: 'float32', jcmDelay: 'float32',
+        doubled: 'boolean', spread: 'float32', blend: 'float32', compressor: 'boolean',
+        outLowCut: 'float32', outHighCut: 'float32',
+      } },
+    },
+    state: {
+      compareSide: { type: 'CompareSide', default: 'a' },
+      compareOther: { type: 'CompareSnapshot?', default: null },
+    },
     parameters: {
       input: { ...knob('Input', 0, -24, 24, 'dB'), preset: false },
       rectoOn: toggle('Rectifier'),
@@ -229,6 +272,14 @@ export default defineSoundorConfig({
       jcmOutLowCut: cut('JCM Output Low Cut', 20, 1000, 20),
       jcmOutHighCut: cut('JCM Output High Cut', 1000, 20000, 20000),
       compressor: toggle('Compressor', false),
+      gate: {
+        ...knob('Gate', -90, -90, -20, 'dB'), preset: false,
+        format: e => e.if(e.eq(e.value, -90), 'Off', e.concat(e.fixed(e.value, 1), ' dB')),
+        parse: e => {
+          const text = e.lower(e.trim(e.text));
+          return e.if(e.eq(text, 'off'), e.float32(-90), e.parseFloat32(e.removeSuffix(text, 'db')));
+        },
+      } satisfies Float32Parameter,
     },
   },
 });

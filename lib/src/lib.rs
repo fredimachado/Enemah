@@ -4,6 +4,7 @@ mod controller;
 mod double;
 mod eq;
 mod filters;
+mod gate;
 mod input_eq;
 mod network;
 mod one_pole;

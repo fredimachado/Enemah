@@ -1,5 +1,24 @@
 import { expect, test } from '@playwright/test';
-import { openPlugin, outputKnob, savedParameters } from './plugin';
+import { openPlugin, outputKnob, play, savedParameters } from './plugin';
+
+test('calibration listens to the playing DI and both comparison rigs survive reload', async ({page}) => {
+  await openPlugin(page);
+  const button = (name: string) => page.getByRole('button', {name, exact: true}).first();
+  const side = (name: string) => page.getByRole('radio', {name, exact: true}).first();
+  await play(page);
+  await button('Calibrate').click();
+  await expect(button('Apply')).toBeEnabled();
+  await button('Apply').click();
+  await side('B').click();
+  await button('Next preset').click();
+  await expect.poll(() => savedParameters(page)).toMatchObject({double: true, compressor: true});
+  await page.reload();
+  await expect(button('Copy rig B to A')).toBeVisible();
+  await side('A').click();
+  await expect.poll(() => savedParameters(page)).toMatchObject({double: false, compressor: false});
+  await side('B').click();
+  await expect(button('Amp preset, Enemah')).toBeVisible();
+});
 
 test('user presets survive reload, rename and delete without touching the factory list', async ({page}) => {
   await openPlugin(page);

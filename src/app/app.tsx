@@ -1,7 +1,10 @@
-import { Knob, LevelMeter, ResizeGrip, SegmentedControl, Toggle } from '@soundor/components';
+import { Button, Knob, LevelMeter, ResizeGrip, SegmentedControl, Toggle, Tooltip } from '@soundor/components';
 import { useState } from 'react';
 import { ThemeProvider } from '@soundor/components/theme';
-import { Image, StyleSheet, Text, View, useNativeStream, useParameter } from '@soundor/react';
+import { Image, StyleSheet, Text, View, useNativeStream, useParameter, useStateValue } from '@soundor/react';
+import { state, type CompareSide } from 'soundor:state';
+import { copyCompare, otherSide, switchCompare } from './compare';
+import { Calibrate } from './calibrate';
 import { PresetControls } from './preset-controls';
 import { streams } from 'soundor:native';
 import { parameters as p } from './gestures';
@@ -22,13 +25,30 @@ const dark = {
   },
 } as const;
 
+function CompareControls() {
+  const side = useStateValue(state.compareSide);
+  const from = side.toUpperCase();
+  const to = otherSide(side).toUpperCase();
+  const label = `Copy rig ${from} to ${to}`;
+  return (
+    <View style={s.group}>
+      <SegmentedControl<CompareSide> size="sm" label="Compare A/B" value={side} onChange={switchCompare}
+        options={[{value: 'a', label: 'A'}, {value: 'b', label: 'B'}]}
+        styles={{root: {padding: 2}, segment: {height: 24, minWidth: 32, paddingHorizontal: 0}}} />
+      <Tooltip content={label}>
+        <Button size="sm" accessibilityLabel={label} onPress={copyCompare}>{`${from} → ${to}`}</Button>
+      </Tooltip>
+    </View>
+  );
+}
+
 function Meter({ input }: { input: boolean }) {
   const level = useNativeStream(input ? streams.inputPeak : streams.outputPeak);
   return (
     <View style={s.meter}>
       <Text style={s.caption}>{input ? 'IN' : 'OUT'}</Text>
-      <LevelMeter label={input ? 'Input peak' : 'Output peak'} value={level} length={170}
-        orientation="horizontal" size="lg" max={0} fallRate={0} styles={{ label: {color: '#bdc2c7', fontSize: 11} }} ticks={[-60,-36,-24,-12,0]} />
+      <LevelMeter label={input ? 'Input peak' : 'Output peak'} value={level} length={115}
+        orientation="horizontal" size="lg" max={0} fallRate={0} styles={{ label: {color: '#bdc2c7', fontSize: 11} }} ticks={[-60,-36,-18,0]} />
     </View>
   );
 }
@@ -42,6 +62,17 @@ const mixTheme = {
   }},
 } as const;
 
+function GateLight() {
+  const enabled = useParameter(p.gate) > -90;
+  const gain = useNativeStream(streams.gateGain);
+  const open = (gain ?? 0) > 0.5;
+  const color = !enabled ? '#363d42' : open ? '#95e4af' : '#ff805f';
+  return <View accessibilityLabel={!enabled ? 'Gate off' : open ? 'Gate open' : 'Gate closed'}
+    style={[s.lamp, {backgroundColor: color}]} />;
+}
+
+const trim = {root: {width: 84}} as const;
+
 function Mix() {
   const [page, setPage] = useState<'eq' | 'align'>('eq');
   const aligned = useParameter(p.align);
@@ -54,15 +85,22 @@ function Mix() {
   return (
     <View style={s.mix}>
       <View style={s.routing}>
-        <SegmentedControl<'eq' | 'align'> label="Mix panel" value={page} onChange={setPage} size="sm" fill
-          style={{width: 220}} options={[
-            {value: 'eq', label: 'Input EQ'},
-            {value: 'align', label: aligned ? 'Align •' : 'Align'},
-          ]} />
+        <View style={s.row}>
+          <Calibrate />
+          <SegmentedControl<'eq' | 'align'> label="Mix panel" value={page} onChange={setPage} size="sm" fill
+            style={{width: 176}} options={[
+              {value: 'eq', label: 'Input EQ'},
+              {value: 'align', label: aligned ? 'Align •' : 'Align'},
+            ]} />
+        </View>
         <ThemeProvider theme={mixTheme}>
           <View style={s.row}>
-            <Knob parameter={p.input} size="sm" resetOnHome />
-            <Knob parameter={p.output} size="sm" resetOnHome />
+            <Knob parameter={p.input} styles={trim} size="sm" resetOnHome />
+            <View>
+              <Knob parameter={p.gate} styles={trim} size="sm" resetOnHome />
+              <GateLight />
+            </View>
+            <Knob parameter={p.output} styles={trim} size="sm" resetOnHome />
           </View>
           <View style={s.row}>
             <View style={s.balance}>
@@ -102,6 +140,7 @@ export function App() {
             <Image source={logo} style={{width: 147, height: 28}} />
           </View>
           <PresetControls />
+          <CompareControls />
           <Meter input /><Meter input={false} />
           <Toggle parameter={p.bypass} color="coral" style={s.switch} />
         </View>
@@ -118,7 +157,9 @@ const s = StyleSheet.create({
   root: {flex: 1, backgroundColor: '#101316', paddingHorizontal: 20, gap: 12},
   header: {height: 70, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 8},
   brand: {flexDirection: 'row', alignItems: 'center', gap: 7},
-  meter: {flexDirection: 'row', alignItems: 'center', gap: 14},
+  meter: {flexDirection: 'row', alignItems: 'center', gap: 7},
+  group: {flexDirection: 'row', alignItems: 'center', gap: 5},
+  lamp: {position: 'absolute', top: 2, right: 8, width: 8, height: 8, borderRadius: 4, pointerEvents: 'none'},
   caption: {color: '#e8e8e0', fontSize: 12, fontWeight: 'bold', letterSpacing: 1.4},
   switch: {width: 104, alignSelf: 'center'},
   mix: {height: 244, backgroundColor: '#20252a', borderRadius: 5, flexDirection: 'row',

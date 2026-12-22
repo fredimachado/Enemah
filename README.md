@@ -37,6 +37,14 @@ The two heads run together with one active channel each. The [circuit notes](doc
 - **Spread** controls the average timing difference from 3 to 20 ms. Start at 6 ms or try 13 ms for a wider image. Double starts off. Selecting **Default** preserves Double and Spread. On a stereo input, Double uses the average of the two inputs. Turning it off restores independent left and right processing. With only one output, Double folds down both takes.
 - Drag a knob vertically, use the arrow keys to adjust it, or press Home on a focused knob to recall its default.
 
+### Set up your guitar and compare sounds
+
+These controls are in the development build after 0.2.0.
+
+1. **Calibrate** above Input listens for the loudest dry peak on either input. Play a few hard chords on your usual pickup. **Apply** sets Input to aim for −1.8 dBFS, the peak of the mono DI used for the Enemah preset. This matches peak level only. You can still fine-tune Input by ear. **Retry** clears the peak. **Cancel** leaves Input alone.
+2. **Gate** starts off. Mute the strings and raise the threshold until the noise drops away. Check a softly picked note and lower the threshold if it cuts off early. The lamp turns green when open and red when closed. The gate follows Input and feeds both heads. Double uses one gated mono performance. With Double off, stereo inputs have independent gates.
+3. **A/B in the header** compares two complete rigs. Select **B** to start with a copy of A, tweak a setting or load a different preset, then switch back to **A** to listen. The arrow beside A/B replaces the other rig with the current one. Both rigs stay in the session and share Input, Gate, Output and Bypass. The arrows beside the EQ graph still copy only the EQ between heads.
+
 ### Factory presets
 
 **Default** restores the original rig. **Enemah** recalls the reference match. Version 0.2.0 adds seven sounds. Select them from the editor's **Factory** menu to recall Double and Spread along with the amps.
@@ -55,7 +63,7 @@ The two heads run together with one active channel each. The [circuit notes](doc
 
 Click **Save** in the header, enter a name and press Enter. The preset appears under **User** in the preset menu. Use the arrows to step through factory and user presets. An asterisk marks unsaved changes. Saving with a factory name makes a personal copy. If a user preset already has that name, the dialog offers **Replace**.
 
-User presets recall both heads and cabinets, Blend, Invert JCM, both input EQs, all output cuts, Compressor, Alignment, Double and Spread. Input level, Output level and Bypass stay with the session.
+User presets recall both heads and cabinets, Blend, Invert JCM, both input EQs, all output cuts, Compressor, Alignment, Double and Spread. Saving captures the active rig. Input level, Gate, Output level and Bypass stay with the session.
 
 Select a user preset and open **…** to rename or delete it. **Rename & save** includes pending edits. Deleting a preset leaves the current sound on the panel. File changes cannot be undone.
 

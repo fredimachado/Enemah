@@ -10,7 +10,9 @@ use soundor::prelude::*;
 /// plugin instance, for as long as it lives. Not saved with the plugin; use
 /// soundor.config's `state` for that.
 #[derive(Default)]
-pub struct LocalStore {}
+pub struct LocalStore {
+    calibration_id: u32,
+}
 
 /// What async tasks share with the control thread, from any thread.
 #[derive(Default)]
@@ -26,6 +28,21 @@ impl Controller for PluginController {
 }
 
 impl NativeMethods for PluginController {
+    fn start_calibration(ctx: &mut TaskContext<'_, Self>) -> u32 {
+        // An exact f32 integer lets the editor reject stale peak frames on retry.
+        let id = ctx.store.local.calibration_id % 0x00ff_ffff + 1;
+        ctx.store.local.calibration_id = id;
+        ctx.processor.resources().calibration_request.publish([id]);
+        id
+    }
+
+    fn stop_calibration(ctx: &mut TaskContext<'_, Self>) {
+        ctx.processor
+            .resources()
+            .calibration_request
+            .publish([0u32]);
+    }
+
     fn amp_responses(ctx: &mut TaskContext<'_, Self>) -> Vec<f32> {
         // Read the control-thread values once, including edits while playback is stopped.
         macro_rules! snapshot {

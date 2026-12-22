@@ -4,6 +4,43 @@ use plugin::PluginController;
 use soundor::testing::TestController;
 
 #[test]
+fn calibration_holds_raw_stereo_peak_and_retry_discards_previous_measurement() {
+    use plugin::PluginProcessor;
+    use soundor::prelude::NativeMethods;
+    use soundor::testing::TestProcessor;
+
+    let mut p = TestProcessor::<PluginProcessor>::new()
+        .named_layout("stereo")
+        .block_size(32)
+        .parameter("input", -18.)
+        .parameter("gate", -20.)
+        .build();
+    let controller = TestController::<PluginController>::for_processor(&p);
+    let first = controller.task(PluginController::start_calibration);
+    let mut right = [0.; 128];
+    right[4] = -0.75;
+    p.process(&[&[0.25; 128], &right]);
+    p.process(&[&[0.; 128], &[0.; 128]]);
+    assert_eq!(
+        p.stream_buffer::<f32>("calibration").unwrap(),
+        [first as f32, 0.75]
+    );
+    let second = controller.task(PluginController::start_calibration);
+    assert_ne!(first, second);
+    p.process(&[&[0.125; 128], &[0.; 128]]);
+    assert_eq!(
+        p.stream_buffer::<f32>("calibration").unwrap(),
+        [second as f32, 0.125]
+    );
+    controller.task(PluginController::stop_calibration);
+    p.process(&[&[1.; 128], &[1.; 128]]);
+    assert_ne!(
+        p.stream_buffer::<f32>("calibration"),
+        Some(vec![second as f32, 1.])
+    );
+}
+
+#[test]
 fn starts_with_empty_stores() {
     let controller = TestController::<PluginController>::new();
     // With `use soundor::prelude::*;`, a synchronous method:

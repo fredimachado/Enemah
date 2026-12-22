@@ -1,6 +1,40 @@
 import { launchPlugin } from '@soundor/vitest-e2e';
 import { expect, test } from 'vitest';
 
+test('calibrate holds the raw peak and both rigs recall under the same input setup', async () => {
+  const plugin = await launchPlugin();
+  const button = (name: string) => plugin.getByRole('button', {name, exact: true});
+  const side = (name: string) => plugin.getByRole('radio', {name, exact: true});
+  await expect(plugin.getByRole('adjustable', {name: 'Gate', exact: true})).toHaveValueText('Off');
+  await plugin.parameter('Gate').set({plain: -54});
+  await plugin.parameter('Input').set({plain: -6});
+  await button('Calibrate').click();
+  const guitar = new Float32Array(2048);
+  guitar[10] = -0.25;
+  await plugin.host.process({inputs: [[guitar]]});
+  await plugin.host.process({frames: 4096});
+  await expect(button('Apply')).toBeEnabled();
+  await button('Apply').click();
+  expect((await plugin.parameter('Input').get()).plain).toBeCloseTo(10.2, 1);
+  await side('B').click();
+  await button('Next preset').click();
+  await plugin.parameter('Spread').set({plain: 14});
+  const saved = await plugin.host.getState();
+  await plugin.host.recreate();
+  await plugin.host.setState(saved);
+  await plugin.openEditor();
+  await expect(side('B')).toBeChecked();
+  await side('A').click();
+  await expect(button('Amp preset, Default')).toBeVisible();
+  await expect(plugin.parameter('Double')).toHaveNormalizedValue(0);
+  expect((await plugin.parameter('Gate').get()).plain).toBeCloseTo(-54);
+  expect((await plugin.parameter('Input').get()).plain).toBeCloseTo(10.2, 1);
+  await side('B').click();
+  await expect(button('Amp preset, Enemah, modified')).toBeVisible();
+  await expect(plugin.parameter('Double')).toHaveNormalizedValue(1);
+  expect((await plugin.parameter('Spread').get()).plain).toBeCloseTo(14);
+});
+
 test('the two Mesa selectors and both power switches drive independent host parameters', async () => {
   const plugin = await launchPlugin();
   const toggle = (name: string) => plugin.getByRole('togglebutton', {name, exact: true}).click();

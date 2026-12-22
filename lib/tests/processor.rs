@@ -25,6 +25,39 @@ fn rms(x: &[f32]) -> f32 {
 }
 
 #[test]
+fn gate_follows_trim_before_the_amps_and_both_double_takes_but_never_bypass() {
+    let x: Vec<_> = riff(8192).iter().map(|s| s * 0.01).collect();
+    for double in [0., 1.] {
+        let run = |input, bypass| {
+            TestProcessor::<PluginProcessor>::new()
+                .named_layout("guitar")
+                .parameter("double", double)
+                .parameter("input", input)
+                .parameter("bypass", bypass)
+                .parameter("gate", -40.)
+                .build()
+                .process(&[&x])
+        };
+        for output in run(0., 0.) {
+            assert!(rms(&output) < 1e-7);
+        }
+        for output in run(18., 0.) {
+            assert!(rms(&output) > 1e-4);
+        }
+        for output in run(0., 1.) {
+            assert_eq!(output, x);
+        }
+    }
+    let stereo = TestProcessor::<PluginProcessor>::new()
+        .named_layout("stereo")
+        .parameter("gate", -40.)
+        .build()
+        .process(&[&riff(x.len()), &x]);
+    assert!(rms(&stereo[0]) > 1e-4);
+    assert!(rms(&stereo[1]) < 1e-7);
+}
+
+#[test]
 fn parallel_mix_is_the_weighted_sum_of_two_complete_independent_rigs() {
     let x = riff(4096);
     let a = render(&x, &[("jcmOn", 0.), ("blend", 100.)]);

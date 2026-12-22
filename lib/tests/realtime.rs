@@ -13,7 +13,13 @@ fn allocation_free_during_processing_automation_and_reset() {
             .build();
         let input: Vec<_> = (0..4096).map(|i| (i as f32 * 0.04).sin()).collect();
         p.process(&[&input, &input]);
+        use soundor::prelude::NativeMethods;
+        let controller =
+            soundor::testing::TestController::<plugin::PluginController>::for_processor(&p);
+        controller.task(plugin::PluginController::start_calibration);
         for changes in [
+            [("gate", -42.), ("double", 1.), ("spread", 9.6)],
+            [("gate", -90.), ("double", 0.), ("spread", 6.)],
             [
                 ("rectoOutLowCut", 120.),
                 ("jcmOutLowCut", 90.),

@@ -119,6 +119,10 @@ test('keyboard editing, reset and cabinet switches are independent', async () =>
     await user.tab();
     expect(screen.getByRole('button', {name, exact: true})).toHaveFocus();
   }
+  await user.tab();
+  expect(screen.getByRole('radio', {name: 'A', exact: true})).toHaveFocus();
+  await user.tab();
+  expect(screen.getByRole('button', {name: 'Copy rig A to B'})).toHaveFocus();
   // Each meter exposes its clip reset button before the bypass switch.
   await user.tab();
   await user.tab();
