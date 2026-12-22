@@ -4,6 +4,14 @@ Enemah runs one guitar through two high-gain heads in parallel. Each head has it
 
 ![Enemah editor with two heads and a shared blend knob](docs/editor.png)
 
+## Hear the difference
+
+**Unmute the player** to hear four dry strums, then the same mono take through Enemah at **0:05**. Both halves are matched for loudness.
+
+To hear the **Take 2 Attack** sound from the video, choose **Factory → Enemah**. It blends 57.2% Triple Rectifier Red Modern with 42.8% JCM900 Channel A. Both heads use Enemah 4×12 cabinets. **Compressor** and **Double** are on, with **Spread** at 11.6 ms. Headphones make the stereo width easier to hear.
+
+https://github.com/user-attachments/assets/55169cc9-d594-4415-9063-688facbe9eef
+
 ## Play
 
 **A** is the two-channel Mesa/Boogie Triple Rectifier model. Flip the channel lever up for **Orange** (upper row) or down for **Red Modern** (lower row). Set **Orange Gain** to **High Gain** for Vintage or **Clean** for clean tones. Both modes share the six Orange knobs. You can set the Orange mode while playing Red. The original head's rear-panel selectors are on the faceplate here.
