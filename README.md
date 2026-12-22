@@ -48,7 +48,7 @@ Use **Low Cut** and **High Cut** beside each cabinet to filter that amp before t
 
 Low Cut rolls off lows below the selected frequency (20 Hz to 1 kHz), and High Cut rolls off highs (1 to 20 kHz). Both use 6 dB/octave slopes. Press Home on a knob to turn that cut off. **Enemah Live**, **Enemah Studio**, **Enemah Punch** and **Enemah Studio Punch** use input EQ and output cuts.
 
-**Compressor** runs after the mix cuts and before Output. It uses one gain change for both channels and works with Double on or off. Turn Output down to change listening volume without changing the compression. Enemah Punch and Enemah Studio Punch enable it by default. The fixed makeup gain can make quieter rigs louder.
+**Compressor** runs after the mix cuts and before Output. Each channel responds independently, so the pick attack on one Double take won't turn down the other. It also works with Double off. Turn Output down to change listening volume without changing the compression. Enemah Punch and Enemah Studio Punch enable it by default. The fixed makeup gain can make quieter rigs louder.
 
 ### Alignment
 

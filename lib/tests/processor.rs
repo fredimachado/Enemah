@@ -433,7 +433,7 @@ fn enemah_cabs_switch_independently_and_sum_in_mono() {
 }
 
 #[test]
-fn linked_compression_preserves_stereo_position_and_dry_bypass() {
+fn compression_follows_each_double_take_and_preserves_dry_bypass() {
     let x = riff(8192);
     let make = |block, enabled| {
         TestProcessor::<PluginProcessor>::new()
@@ -449,12 +449,35 @@ fn linked_compression_preserves_stereo_position_and_dry_bypass() {
     let mut p = make(128, 1.);
     let wet = p.process(&[&x]);
     assert_ne!(wet, plain);
-    for i in 0..x.len() {
+    assert!((0..x.len()).any(|i| {
         let cross = wet[0][i] * plain[1][i] - wet[1][i] * plain[0][i];
-        assert!(cross.abs() < 1e-7);
-    }
+        cross.abs() > 1e-7
+    }));
     assert_eq!(wet, make(1, 1.).process(&[&x]));
     p.reset();
     assert_eq!(wet, p.process(&[&x]));
     assert_eq!(x, render(&x, &[("compressor", 1.), ("bypass", 1.)]));
+}
+
+#[test]
+fn compression_on_one_channel_cannot_duck_the_other() {
+    let x = riff(8192);
+    let quiet: Vec<_> = x.iter().map(|v| v * 0.01).collect();
+    for rate in [44100., 48000., 96000.] {
+        let process = |left: &[f32], right: &[f32]| {
+            TestProcessor::<PluginProcessor>::new()
+                .named_layout("stereo")
+                .sample_rate(rate)
+                .block_size(97)
+                .parameter("double", 0.)
+                .parameter("compressor", 1.)
+                .build()
+                .process(&[left, right])
+        };
+        let both = process(&quiet, &quiet);
+        assert!(rms(&both[0]) > 1e-6);
+        assert_eq!(both[0], both[1]);
+        assert_eq!(both[0], process(&quiet, &x)[0]);
+        assert_eq!(both[1], process(&x, &quiet)[1]);
+    }
 }

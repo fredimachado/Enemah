@@ -46,7 +46,11 @@ The median absolute left/right onset difference across eight chords was 8.8 ms f
 
 Use **Enemah Punch** to bring out the first part of each chord. Compared with Studio, Rectifier Master drops to 3.2, the Marshall gets a −2 dB input bell at 840 Hz (Q 1), the blend moves to 60% Rectifier and 40% Marshall, and alignment is off. Both matched cabinets and Double at 9.6 ms stay in place.
 
-The [compressor](../lib/src/compressor.rs) uses the average of left and right squared levels with a 12 ms time constant. Above −26 dBFS RMS it applies a 4∶1 ratio. Gain reduction follows a 10 ms attack and 50 ms release with 3.3 dB of fixed makeup. The delay in gain reduction lets the initial pick through before reducing the level of the sustained chord. It adds no lookahead or latency. It works on the wet mix and leaves the dry bypass alone.
+The [compressor](../lib/src/compressor.rs) measures each output channel independently with a 9.1 ms RMS detector. Above −28.8 dBFS RMS it applies a 12∶1 ratio with a 1.3 ms attack, 15 ms release and 6.68 dB of fixed makeup. It works on the wet mix with no lookahead or added latency. Dry bypass is unaffected.
+
+On four strums from a second mono DI with Double at 11.6 ms, changing only the compressor raised the first 25 ms peak from 11.01 to 12.22 dB above the chord RMS. The reference measured 12.52 dB. The strongest peak in the first 100 ms moved from 43 to 23 ms on average, compared with 11 ms on the record. Mean absolute change in the level-matched third-octave bands was 0.04 dB.
+
+The Punch and Studio Punch measurements below document the original tuning on the first DI, with the previous stereo-linked 4∶1 compressor. Both presets now use the independent compressor described above.
 
 | Stereo render | First 25 ms peak | First 100 ms peak | Whole chord peak | Spectral error |
 | --- | ---: | ---: | ---: | ---: |

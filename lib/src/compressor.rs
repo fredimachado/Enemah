@@ -1,11 +1,11 @@
-//! Stereo-linked feed-forward compression on the filtered amp mix.
+//! Feed-forward compression on one channel of the filtered amp mix.
 //! Keep the detector running through bypass so switching on mid-chord
 //! doesn't start with a fresh attack and full makeup gain.
 use crate::filters::approach;
 
-const THRESHOLD_DB: f64 = -26.;
-const RATIO: f64 = 4.;
-const MAKEUP_DB: f64 = 3.3;
+const THRESHOLD_DB: f64 = -28.8;
+const RATIO: f64 = 12.;
+const MAKEUP_DB: f64 = 6.68;
 
 #[derive(Default)]
 pub(crate) struct Compressor {
@@ -18,9 +18,9 @@ pub(crate) struct Compressor {
 
 impl Compressor {
     pub(crate) fn prepare(&mut self, rate: f32) {
-        self.detector = approach(rate, 0.012).into();
-        self.attack = approach(rate, 0.010).into();
-        self.release = approach(rate, 0.050).into();
+        self.detector = approach(rate, 0.0091).into();
+        self.attack = approach(rate, 0.0013).into();
+        self.release = approach(rate, 0.015).into();
         self.reset();
     }
 
@@ -29,10 +29,8 @@ impl Compressor {
         self.reduction_db = 0.;
     }
 
-    pub(crate) fn tick(&mut self, left: f64, right: f64, mix: f64) -> f64 {
-        // Average power, so opposite polarities don't cancel in the detector
-        // and a duplicated mono channel has the same threshold as mono.
-        let power = 0.5 * (left * left + right * right);
+    pub(crate) fn gain(&mut self, input: f64, mix: f64) -> f64 {
+        let power = input * input;
         self.power += self.detector * (power - self.power);
         if self.power < 1e-30 {
             self.power = 0.;
@@ -64,25 +62,25 @@ mod tests {
         for rate in [32000, 44100, 48000, 96000, 192000] {
             let mut comp = Compressor::default();
             comp.prepare(rate as f32);
-            let makeup = 10f64.powf(MAKEUP_DB / 20.);
-            // 12 dB over the threshold should settle to 9 dB of reduction.
-            let x = 10f64.powf((THRESHOLD_DB + 12.) / 20.);
-            assert_eq!(comp.tick(x, -x, 1.), makeup);
+            let makeup = 10f64.powf(6.68 / 20.);
+            // 12 dB over the threshold should settle to 11 dB of reduction.
+            let x = 10f64.powf((-28.8 + 12.) / 20.);
+            assert_eq!(comp.gain(x, 1.), makeup);
             for _ in 1..rate / 100 {
-                comp.tick(x, -x, 1.);
+                comp.gain(x, 1.);
             }
-            assert!((3.1..3.5).contains(&comp.reduction_db));
+            assert!((9.00..9.02).contains(&comp.reduction_db));
             for _ in 0..rate / 2 {
-                assert_eq!(comp.tick(x, -x, 0.), 1.);
+                assert_eq!(comp.gain(x, 0.), 1.);
             }
-            let steady = comp.tick(x, -x, 1.);
-            assert!((20. * (makeup / steady).log10() - 9.).abs() < 0.001);
-            for _ in 0..rate / 10 {
-                comp.tick(0., 0., 1.);
+            let steady = comp.gain(x, 1.);
+            assert!((20. * (makeup / steady).log10() - 11.).abs() < 0.001);
+            for _ in 0..3 * rate / 100 {
+                comp.gain(0., 1.);
             }
-            assert!((1.5..1.9).contains(&comp.reduction_db));
+            assert!((3.85..3.87).contains(&comp.reduction_db));
             comp.reset();
-            assert_eq!(comp.tick(x, x, 1.), makeup);
+            assert_eq!(comp.gain(x, 1.), makeup);
         }
     }
 }

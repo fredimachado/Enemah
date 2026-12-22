@@ -414,7 +414,7 @@ pub(crate) fn amp_responses(params: &Parameters) -> Vec<f32> {
 #[derive(Default)]
 pub struct PluginProcessor {
     cuts: [OutputCuts; 2],
-    compressor: Compressor,
+    compressors: [Compressor; 2],
     rigs: [Rig; 2],
     // Centish generates the second DI before either nonlinear stage.
     extra: SecondTake,
@@ -466,11 +466,15 @@ impl PluginProcessor {
         };
         let a = self.cuts[0].tick(c.mix_cuts, a);
         let b = self.cuts[1].tick(c.mix_cuts, b);
-        let gain = self.compressor.tick(a, b, c.compressor);
-        let output = |wet: f64, dry: f32| {
+        // Each Double take keeps its own pick transient and recovery.
+        let output = |comp: &mut Compressor, wet: f64, dry: f32| {
+            let gain = comp.gain(wet, c.compressor);
             ((wet * gain * c.output).clamp(-1., 1.) * (1. - c.dry) + dry as f64 * c.dry) as f32
         };
-        [output(a, left), output(b, right)]
+        [
+            output(&mut self.compressors[0], a, left),
+            output(&mut self.compressors[1], b, right),
+        ]
     }
 }
 
@@ -479,7 +483,9 @@ impl Processor for PluginProcessor {
         for cuts in &mut self.cuts {
             cuts.prepare(ctx.sample_rate);
         }
-        self.compressor.prepare(ctx.sample_rate as f32);
+        for comp in &mut self.compressors {
+            comp.prepare(ctx.sample_rate as f32);
+        }
         self.stereo = ctx.layout.main_input_channels() == 2;
         self.controls = Controls::read(ctx.params);
         self.smooth = approach(ctx.sample_rate as f32, 0.005) as f64;
@@ -497,7 +503,9 @@ impl Processor for PluginProcessor {
         for cuts in &mut self.cuts {
             cuts.reset();
         }
-        self.compressor.reset();
+        for comp in &mut self.compressors {
+            comp.reset();
+        }
         self.first = true;
         self.extra.reset(self.spread);
         self.second.reset();
