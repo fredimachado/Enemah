@@ -1,0 +1,5 @@
+# Without LLVM's SLP vectorizer the amps take 5 to 13 % less time on the x86-64
+# processor we measured, with the same sound. The loop vectorizer stays on.
+# Not measured on other processors. A RUSTFLAGS variable replaces this.
+[target.'cfg(target_arch = "x86_64")']
+rustflags = ["-C", "no-vectorize-slp"]
